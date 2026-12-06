@@ -125,7 +125,12 @@ class CommandPaletteState extends State<CommandPalette> {
         .where((e) => e.value.toLowerCase().contains(q))
         .toList();
 
-    Widget tile(String text, {VoidCallback? onEdit, String? about}) => ListTile(
+    Widget tile(
+      String text, {
+      VoidCallback? onEdit,
+      String? about,
+      String source = '',
+    }) => ListTile(
       dense: true,
       title: Text(
         text,
@@ -143,8 +148,14 @@ class CommandPaletteState extends State<CommandPalette> {
         overflow: TextOverflow.ellipsis,
         style: TextStyle(color: theme.muted, fontSize: 11),
       ),
+      // Where a command comes from, as in the inline / picker.
       trailing: onEdit == null
-          ? null
+          ? (source.isEmpty
+                ? null
+                : Text(
+                    source,
+                    style: TextStyle(color: theme.muted, fontSize: 11),
+                  ))
           : IconButton(
               icon: Icon(Icons.edit, size: 18, color: theme.muted),
               onPressed: onEdit,
@@ -177,7 +188,7 @@ class CommandPaletteState extends State<CommandPalette> {
                 children: [
                   _header(theme, 'Commands and skills'),
                   for (final c in cmds)
-                    tile('/${c.name}', about: c.description),
+                    tile('/${c.name}', about: c.description, source: c.source),
                   _header(
                     theme,
                     'My snippets',
