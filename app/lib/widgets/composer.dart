@@ -343,7 +343,8 @@ class PickerPanel extends StatelessWidget {
       body = ListView.builder(
         padding: EdgeInsets.zero,
         shrinkWrap: true,
-        reverse: true, // the best match sits next to the text field
+        // Top-down in the same order as the / sheet, opening at the best
+        // match.
         itemCount: count,
         itemBuilder: (context, i) {
           if (kind == PickerKind.commands) {
