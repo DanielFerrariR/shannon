@@ -54,12 +54,13 @@ Source text for the Play Console store listing and its app-content forms. Edit i
 
 ## Release notes
 
-Latest (1.0.20), 500 max:
+Latest (1.0.23), 500 max:
 
-> • Type / for slash commands and skills, and @ for project files, as on the Mac.
-> • Attach photos (camera or gallery) and files. They're saved on your Mac for Claude to read.
-> • The jump-to-bottom button no longer stays up at the end of a chat.
-> These need the latest bridge: on the Mac, run brew upgrade shannon-bridge, then shannon-bridge restart.
+> • Long chats hold still while you read scrolled up, instead of jumping as new messages arrive.
+> • The quick-reply bar shows only when Claude is asking you, in Shannon's amber.
+> • The / and @ pickers read top-down like the / sheet, and show where each command comes from.
+> • Colors closer to the Mac: rounded unread ring, tab dot in the macOS accent, running agents in cmux's accent.
+> Some of this needs the latest bridge: on the Mac, run brew upgrade shannon-bridge, then shannon-bridge restart.
 
 ## App content answers
 
