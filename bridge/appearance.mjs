@@ -75,8 +75,14 @@ function readAccent() {
   const v = readCmuxJson()?.app?.accentColor ?? readDefault('accentColor');
   if (asHex(v)) return asHex(v);
   if (v === 'custom') return asHex(readDefault('accentColorCustomHex'));
-  if (v === 'system') return MAC_ACCENTS[readDefault('AppleAccentColor', null) ?? 4] ?? MAC_ACCENTS[4];
+  if (v === 'system') return readMacAccent();
   return null;
+}
+
+// The macOS accent color, which cmux's native controls (the tab bar and its
+// unread dots) always use, whatever cmux's own accent is.
+function readMacAccent() {
+  return MAC_ACCENTS[readDefault('AppleAccentColor', null) ?? 4] ?? MAC_ACCENTS[4];
 }
 
 export function readAppearance() {
@@ -84,6 +90,7 @@ export function readAppearance() {
   const value = {};
   for (const [name, key] of Object.entries(APPEARANCE_KEYS)) value[name] = asHex(readDefault(key));
   value.accent = readAccent();
+  value.system = readMacAccent();
   appearanceCache = { at: Date.now(), value };
   return value;
 }

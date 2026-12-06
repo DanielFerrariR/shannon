@@ -115,10 +115,16 @@ class ThemeController extends ChangeNotifier {
   /// Text that mirrors terminal content (the chat view).
   Color get termFg => _theme.foreground;
 
-  /// cmux's app accent: the tab bar's unread dot, and what the colors below
+  /// cmux's app accent: what the colors below
   /// fall back to. Unset, it is cmux blue.
   Color get cmuxAccent =>
       _appearance.accent ??
+      (isDark ? const Color(0xFF0A84FF) : const Color(0xFF007AFF));
+
+  /// The macOS accent: cmux's native controls, like the tab bar's unread
+  /// dots, always use it. Unset (or an older bridge), it is macOS blue.
+  Color get macAccent =>
+      _appearance.system ??
       (isDark ? const Color(0xFF0A84FF) : const Color(0xFF007AFF));
 
   /// The selected workspace fill: cmux's Selection Highlight, exactly.

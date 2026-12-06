@@ -346,6 +346,7 @@ class SidebarAppearance {
     this.badge,
     this.flash,
     this.accent,
+    this.system,
   });
   final Color? selection;
   final Color? badge;
@@ -354,6 +355,10 @@ class SidebarAppearance {
   /// cmux's app accent (`app.accentColor`); null is cmux blue.
   final Color? accent;
 
+  /// The macOS accent color, which cmux's tab bar uses. Null from a bridge
+  /// older than it.
+  final Color? system;
+
   static SidebarAppearance fromJson(Object? j) {
     if (j is! Map) return const SidebarAppearance();
     return SidebarAppearance(
@@ -361,6 +366,7 @@ class SidebarAppearance {
       badge: parseHexColor(j['badge']),
       flash: parseHexColor(j['flash']),
       accent: parseHexColor(j['accent']),
+      system: parseHexColor(j['system']),
     );
   }
 
@@ -369,6 +375,7 @@ class SidebarAppearance {
     'badge': _hex(badge),
     'flash': _hex(flash),
     'accent': _hex(accent),
+    'system': _hex(system),
   };
 
   static String? _hex(Color? c) => c == null
