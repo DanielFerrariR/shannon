@@ -8,6 +8,8 @@ The name nods to Claude Shannon, the father of information theory, who also desi
 
 **[Get Shannon on Google Play](https://play.google.com/store/apps/details?id=io.github.danielferrarir.shannon)**, or install the free APK from [Releases](https://github.com/DanielFerrariR/shannon/releases). Then set up your Mac: see [Setup](#setup).
 
+An **iPhone** version is on its way to the App Store; until then you can build it yourself (see [Build for iPhone](#build-for-iphone)).
+
 > Shannon is an independent, unofficial project. It is not affiliated with or endorsed by Anthropic or manaflow (cmux). "Claude", "Claude Code" and "cmux" are used here only to describe what it works with.
 
 <table>
@@ -53,13 +55,13 @@ The name nods to Claude Shannon, the father of information theory, who also desi
   - Quick-reply chips (`1`, `2`, `3`, `y`, `n`, `Esc`, `⇧Tab`) appear when an agent is asking something.
 - **Markdown tabs** are rendered natively, and they live-reload.
 - **Browser tabs** show a phone-sized copy of the page, run by the bridge in a hidden headless Chrome on the Mac (needs Google Chrome, Chromium, Edge or Brave installed). It opens the Mac tab's page and follows it when the Mac tab moves; taps, scrolls and typing act on the copy, so the Mac's tab never changes. It's a separate browser: it doesn't share the Mac tab's logins or state, but it runs on the Mac, so localhost pages work. You can also open the page on the phone.
-- **Notifications.** "Claude finished" and "Agent is asking a question" arrive as Android notifications, and tapping one opens that tab. There's no Google push: a small foreground service keeps a stream open over your tailnet.
+- **Notifications.** "Claude finished" and "Agent is asking a question" arrive as phone notifications, and tapping one opens that tab. There's no Google or Apple push: on Android a small foreground service keeps a stream open over your tailnet. On iPhone the stream runs while Shannon is open; in the background iOS only lets it check every 15 minutes or more, so alerts can arrive late.
 - **Create workspaces and terminals**, and rename or close them.
 
 ## How it works
 
 ```
-Android app ──HTTP + SSE, bearer token──▶ cmux-bridge (Node, on the Mac) ──▶ cmux control socket
+Phone app   ──HTTP + SSE, bearer token──▶ cmux-bridge (Node, on the Mac) ──▶ cmux control socket
              (Tailscale tailnet only)       listens on the Tailscale IP only
 ```
 
@@ -77,7 +79,7 @@ Security model:
 - The bridge binds only to the Mac's Tailscale address (`100.64.0.0/10` / `fd7a:115c:a1e0::/48`).
 - It drops connections from any non-tailnet peer.
 - Every request needs a 192-bit bearer token.
-- Tailscale (WireGuard) encrypts the traffic, so the app speaks plain HTTP to the bridge. Android's cleartext setting can't be scoped to an IP range, so the app allows cleartext. It only ever connects to the bridge address you configure.
+- Tailscale (WireGuard) encrypts the traffic, so the app speaks plain HTTP to the bridge. Android's cleartext setting can't be scoped to an IP range, so the Android app allows cleartext; on iPhone it's allowed only for `*.ts.net` names and local addresses. The app only ever connects to the bridge address you configure.
 
 ## Setup
 
@@ -163,6 +165,16 @@ keyPassword=…
 EOF
 ```
 
+## Build for iPhone
+
+Requirements: a Mac with Xcode and Flutter (stable). From `app/`:
+
+```sh
+flutter run            # on a connected iPhone or a booted Simulator
+```
+
+A Simulator can reach a bridge on the same Mac: run one on `127.0.0.1` with `--allow-non-tailnet` and enter `127.0.0.1` as the Mac. On an iPhone, sign with your own team in Xcode (`ios/Runner.xcworkspace`, Signing & Capabilities).
+
 ## Releases
 
 Every push to `main` (unless it only changes Markdown files or `docs/`) runs `.github/workflows/release.yml`. It does three things:
@@ -184,6 +196,16 @@ get keyPassword   | gh secret set ANDROID_KEY_PASSWORD
 ```
 
 Without these secrets the workflow fails instead of publishing an APK that can't update your installed app.
+
+**iPhone.** iOS releases aren't built by CI. Archive them in Xcode, giving the build the version of the latest Android release:
+
+```sh
+n=$(gh release view --json tagName -q .tagName | sed 's/.*\.//')
+cd app && flutter build ios --config-only --build-name 1.0.$n --build-number $n
+open ios/Runner.xcworkspace   # Product › Archive, then Distribute App › App Store Connect
+```
+
+Then, in App Store Connect, add the build to the new App Store version and submit it for review.
 
 ## Notes and limits
 

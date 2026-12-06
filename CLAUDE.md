@@ -1,7 +1,8 @@
 # Shannon
 
-Claude Code on an Android phone, built around cmux: a Flutter app talks over
-Tailscale to a Node bridge on the user's Mac. Public repo, MIT, unofficial.
+Claude Code on a phone (Android, and iOS in progress), built around cmux: a
+Flutter app talks over Tailscale to a Node bridge on the user's Mac. Public
+repo, MIT, unofficial.
 
 This file is how to work in the repo. For how Shannon works (architecture,
 data flows, where each part's code is), use the `project-context` skill. For
@@ -44,15 +45,17 @@ a new ADR.
   (`shannon_lints` enforces it). Build Markdown style sheets with
   `MarkdownStyleSheet(...)`, not `.fromTheme`. Delete the bridge once the
   package moves to `material_ui`.
-- **Privacy:** no servers, accounts, analytics or ads, no Google push. Data
-  goes only between the phone and the user's Mac. Update `PRIVACY.md` and
-  the Play Data safety form when that changes.
+- **Privacy:** no servers, accounts, analytics or ads, no Google or Apple
+  push. Data goes only between the phone and the user's Mac. Update
+  `PRIVACY.md`, the Play Data safety form and the App Store privacy label
+  when that changes.
 
 ## Releases
 
 Every push to `main` builds a signed APK (GitHub release) and an app bundle
-(workflow artifact, uploaded to Play by hand), unless only docs changed. A
-change to `bridge/` also needs the tap formula bumped to the new tag.
+(workflow artifact, uploaded to Play by hand), unless only docs changed.
+iOS builds are archived in Xcode and uploaded by hand (ADR-0009). A change to `bridge/` also needs the
+tap formula bumped to the new tag.
 
 ## Testing on a device
 
@@ -62,3 +65,8 @@ the user's own cmux terminals: create a scratch workspace
 run a test bridge from the repo on `127.0.0.1:7801` with
 `--allow-non-tailnet` and a throwaway `CMUX_BRIDGE_TOKEN`, forwarded with
 `adb reverse tcp:7801 tcp:7801`. Never use the user's real bridge token.
+
+On iOS, use your own Simulator, which reaches `127.0.0.1:7801` directly. The
+user may have their own Simulator booted, so always pass an explicit device
+UDID to `xcrun simctl` (install, launch, screenshot, pbcopy), never
+`booted`, and shut yours down afterwards.

@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/models.dart';
+import '../services/platform.dart';
 import 'connection.dart';
 
 class BridgeException implements Exception {
@@ -149,7 +150,7 @@ class BridgeClient {
         'viewport_columns': columns,
         'viewport_rows': rows,
         'device_kind': 'iphone', // the handheld kind cmux knows
-        'device_name': 'Android phone',
+        'device_name': phoneName,
         'device_id': clientId,
       });
     }

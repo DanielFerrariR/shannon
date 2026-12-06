@@ -24,6 +24,10 @@ app/.idea/
 *.jks
 *.keystore
 key.properties
+*.p8
+*.p12
+*.cer
+*.mobileprovision
 token
 socket-password
 

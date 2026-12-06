@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api/bridge_client.dart';
 import '../app_state.dart';
 import '../models/models.dart';
+import '../services/platform.dart';
 import '../theme.dart';
 import '../widgets/input_bar.dart';
 import 'chat_view.dart';
@@ -166,7 +167,7 @@ class _TerminalTabState extends State<TerminalTab>
       if (vp != null) {
         if (_clientId == null) {
           _clientId =
-              'android-${_app.deviceTag}-${Random().nextInt(1 << 32).toRadixString(16)}';
+              '$phoneTag-${_app.deviceTag}-${Random().nextInt(1 << 32).toRadixString(16)}';
           _fitSince = DateTime.now();
         }
         result = await _app.client.replay(

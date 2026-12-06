@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app_state.dart';
 import '../main.dart' show CmuxApp;
 import '../services/notify_service.dart';
+import '../services/platform.dart';
 import '../theme.dart';
 import 'bridge_help_screen.dart';
 
@@ -86,8 +87,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SwitchListTile(
             secondary: const Icon(Icons.notifications_active_outlined),
             title: const Text('Agent notifications'),
-            subtitle: const Text(
-              'Keeps a quiet background connection so "agent finished" and "needs input" alerts reach this phone.',
+            subtitle: Text(
+              isIOS
+                  ? 'Alerts "agent finished" and "needs input" while Shannon is open. In the background, iOS lets it check only every 15 minutes or more, so alerts can arrive late.'
+                  : 'Keeps a quiet background connection so "agent finished" and "needs input" alerts reach this phone.',
             ),
             value: _notifications ?? false,
             onChanged: _notifications == null ? null : _setNotifications,
@@ -103,14 +106,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
             value: app.agentConversations,
             onChanged: app.setAgentConversations,
           ),
-          const ListTile(
-            leading: Icon(Icons.battery_saver_outlined),
-            title: Text('Allow running in background'),
-            subtitle: Text(
-              'Exempt Shannon from battery optimization so Android doesn\'t stop the connection.',
+          if (!isIOS)
+            const ListTile(
+              leading: Icon(Icons.battery_saver_outlined),
+              title: Text('Allow running in background'),
+              subtitle: Text(
+                'Exempt Shannon from battery optimization so Android doesn\'t stop the connection.',
+              ),
+              onTap: NotifyService.requestBatteryExemption,
             ),
-            onTap: NotifyService.requestBatteryExemption,
-          ),
           const Divider(),
           ListTile(
             leading: const Icon(Icons.palette_outlined),

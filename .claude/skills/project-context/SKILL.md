@@ -1,20 +1,20 @@
 ---
 name: project-context
-description: "Shannon's architecture: what it is, how the Android app, the Mac bridge and cmux talk, how each screen gets its data, and where the code for each part lives. Use when planning a feature, finding where something is implemented, or explaining how Shannon works. Working rules and checks are in CLAUDE.md; the reasons behind decisions are in docs/adr/."
+description: "Shannon's architecture: what it is, how the phone app (Android and iOS), the Mac bridge and cmux talk, how each screen gets its data, and where the code for each part lives. Use when planning a feature, finding where something is implemented, or explaining how Shannon works. Working rules and checks are in CLAUDE.md; the reasons behind decisions are in docs/adr/."
 ---
 # Shannon: how it works
 
-Shannon is Claude Code on an Android phone, built around
+Shannon is Claude Code on a phone (Android, and iPhone in progress), built around
 cmux (a macOS terminal app with workspaces, tabs and a
 control socket). It is unofficial, MIT, a public repo, and sold on Google
 Play. There are three parts:
 
 ```
-Android app (Flutter)  ──HTTP over Tailscale──▶  bridge (Node, on the Mac)  ──unix socket──▶  cmux
+Phone app (Flutter)    ──HTTP over Tailscale──▶  bridge (Node, on the Mac)  ──unix socket──▶  cmux
    app/                     bearer token, tailnet only          bridge/                    JSON lines
 ```
 
-- **The app** (`app/`, Android only) shows the user's cmux workspaces and
+- **The app** (`app/`, Android and iOS) shows the user's cmux workspaces and
   tabs, laid out for the phone, and sends input back.
 - **The bridge** (`bridge/`) runs on the Mac as a LaunchAgent installed by
   `shannon-bridge setup` (Homebrew). It serves a small HTTP API on the
@@ -29,7 +29,7 @@ Android app (Flutter)  ──HTTP over Tailscale──▶  bridge (Node, on the 
 | What | App | Bridge | Source |
 | --- | --- | --- | --- |
 | Workspaces, sidebar, statuses, notifications | `AppState` polls every 2 s | `GET /state` | `mobile.workspace.list`, `extension.sidebar.snapshot`, `notification.list`, text command `list_status` |
-| Live events (notifications, theme) | `AppState` and `NotifyService` (foreground service) | `GET /events` (SSE) | cmux event subscription |
+| Live events (notifications, theme) | `AppState` and `NotifyService` (foreground service; on iOS the same task, woken by Background App Refresh) | `GET /events` (SSE) | cmux event subscription |
 | Terminal tab | `TerminalTab` polls every 500 ms while visible | `POST /rpc` `terminal.replay` | the terminal grid and theme |
 | Claude Code tab as a chat | `ChatView` | `GET /transcript` | `~/.claude/projects/**.jsonl`, found via `~/.cmuxterm/claude-hook-sessions.json` |
 | Typing, keys, pasting | `InputBar` | `POST /rpc` `surface.send_text`, `surface.send_key`, `terminal.paste` | |
@@ -65,7 +65,11 @@ A terminal is never resized from the phone: it is re-wrapped on the phone
   ranking), `command_palette`, `extra_keys`, `dialogs`, `claude_mark`,
   `command_box`, `legacy_material_bridge`.
 - `services/notify_service.dart`: the foreground service that keeps
-  `/events` open and posts Android notifications.
+  `/events` open and posts system notifications (on iOS: while alive, plus
+  a catch-up when iOS wakes it; ADR-0008).
+- `services/platform.dart`: `isIOS` and the phone's name for cmux.
+- Native: `android/.../MainActivity.kt` and `ios/Runner/QrScanner.swift`
+  both serve the `shannon/scan` QR channel (ZXing / AVFoundation).
 - `theme.dart`: `ThemeController` (live cmux theme to `ThemeData`), fonts.
 
 **Bridge** (`bridge/`)
@@ -86,12 +90,13 @@ A terminal is never resized from the phone: it is re-wrapped on the phone
 - `packages/shannon_lints`: Shannon's own size and Material lints.
 - `docs/adr/`: why things are the way they are. `docs/play-listing.md`:
   store text. `PRIVACY.md`: what data goes where.
-- `.github/workflows/release.yml`: checks, APK release, Play bundle.
+- `.github/workflows/release.yml`: checks, APK release, Play bundle. iOS
+  is archived in Xcode by hand (ADR-0009).
 - Homebrew formula: `DanielFerrariR/homebrew-tap`, `Formula/shannon-bridge.rb`.
 
 ## Stack
 
-Flutter (Android only) with `material_ui`, `http`, `flutter_secure_storage`,
+Flutter (Android and iOS, iPhone only) with `material_ui`, `http`, `flutter_secure_storage`,
 `flutter_foreground_task`, `flutter_local_notifications`,
 `flutter_markdown_plus`, `image_picker`, `file_picker`. The bridge is plain
 Node (22 in CI) with no runtime dependencies, plus one Python helper.

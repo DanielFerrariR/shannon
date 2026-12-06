@@ -275,7 +275,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   String? _toldService = '';
 
   /// Tells the notification service which tab is on screen, so it doesn't
-  /// also post an Android notification for it.
+  /// also post a system notification for it.
   void _tellServiceVisible() {
     final visible = _foreground ? selectedSurfaceId : null;
     if (visible == _toldService) return;

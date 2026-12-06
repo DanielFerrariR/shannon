@@ -13,6 +13,11 @@ import '../api/connection.dart';
 /// foreground service, so cmux notifications ("Claude finished", "Agent is
 /// asking a question"...) reach the phone while the app is in the background.
 /// No Google push is involved: everything stays on the tailnet.
+///
+/// On iOS the same task runs while the app is alive, and iOS wakes it for
+/// about 25 seconds every 15 minutes or more (Background App Refresh): the
+/// watchdog then reconnects and the catch-up alerts what was missed. No APNs
+/// (ADR-0008).
 class NotifyService {
   static final FlutterLocalNotificationsPlugin plugin =
       FlutterLocalNotificationsPlugin();
@@ -67,6 +72,12 @@ class NotifyService {
     await plugin.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('@drawable/ic_stat_shannon'),
+        // The permission is asked by [requestPermissions], not at launch.
+        iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
+        ),
       ),
       onDidReceiveNotificationResponse: (r) {
         final p = r.payload;
@@ -129,7 +140,7 @@ class NotifyService {
 
   static Future<void> stop() => FlutterForegroundTask.stopService();
 
-  /// Shows one cmux notification as an Android notification.
+  /// Shows one cmux notification as a system notification.
   static Future<void> show(Map<String, dynamic> n) async {
     final title = (n['title'] as String?)?.trim();
     final body = [
@@ -161,6 +172,9 @@ class NotifyService {
             body.isEmpty ? (tab ?? '') : '$body${tab != null ? '\n$tab' : ''}',
           ),
           subText: tab,
+        ),
+        iOS: DarwinNotificationDetails(
+          threadIdentifier: n['workspace_id'] as String?,
         ),
       ),
       payload: jsonEncode({
@@ -337,12 +351,23 @@ class _EventsTaskHandler extends TaskHandler {
 
   @override
   void onRepeatEvent(DateTime timestamp) {
-    // Watchdog: the stream should see a ping every 20s.
-    if (DateTime.now().difference(_lastEvent) > const Duration(seconds: 90)) {
-      _lastEvent = DateTime.now();
+    final now = DateTime.now();
+    final last = _lastTick;
+    _lastTick = now;
+    // Watchdog: the stream should see a ping every 20s. A tick that comes
+    // far later than the 60s it's due means the phone froze this task (iOS
+    // suspends it in the background, then wakes it for Background App
+    // Refresh); the stream may look alive but missed what was sent
+    // meanwhile, so reconnect, which catches up.
+    final froze = last != null && now.difference(last) > _frozenAfter;
+    if (froze || now.difference(_lastEvent) > const Duration(seconds: 90)) {
+      _lastEvent = now;
       _connect();
     }
   }
+
+  DateTime? _lastTick;
+  static const _frozenAfter = Duration(seconds: 90);
 
   @override
   Future<void> onDestroy(DateTime timestamp, bool isTimeout) async {

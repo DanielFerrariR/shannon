@@ -6,6 +6,7 @@ analyzer:
   exclude:
     - build/**
     - android/**
+    - ios/**
   language:
     # No implicit casts from dynamic (JSON from the bridge is checked).
     strict-casts: true
