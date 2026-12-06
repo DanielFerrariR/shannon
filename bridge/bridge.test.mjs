@@ -35,7 +35,7 @@ function startFakeCmux() {
         // Sidebar statuses come from a text command, answered in lines.
         if (line.startsWith('list_status')) {
           calls.push('list_status');
-          sock.write('claude-code=Running icon=bolt priority=5\n');
+          sock.write('claude-code=Running icon=bolt color=#4C8DFF work=running priority=5\n');
           continue;
         }
         const req = JSON.parse(line);
@@ -144,7 +144,7 @@ test('serves the home screen state from cmux', async () => {
   assert.equal(result.workspaces.workspaces[0].id, 'WS-1');
   assert.deepEqual(result.notifications, []);
   assert.deepEqual(result.statuses['WS-1'], [
-    { key: 'claude-code', value: 'Running', icon: 'bolt', color: null, priority: 5 },
+    { key: 'claude-code', value: 'Running', icon: 'bolt', color: '#4C8DFF', work: 'running', priority: 5 },
   ]);
 });
 

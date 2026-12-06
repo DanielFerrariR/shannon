@@ -278,17 +278,23 @@ class StatusEntry {
     required this.value,
     this.icon,
     this.color,
+    this.isRunningAgent = false,
   });
   final String key;
   final String value;
   final String? icon;
   final Color? color;
 
+  /// An agent at work (cmux's `work=running`): cmux draws it in its accent
+  /// rather than in [color]. Always false from a bridge older than that.
+  final bool isRunningAgent;
+
   factory StatusEntry.fromJson(Map<String, dynamic> j) => StatusEntry(
     key: _str(j['key']) ?? '',
     value: _str(j['value']) ?? '',
     icon: _str(j['icon']),
     color: parseHexColor(j['color']),
+    isRunningAgent: j['work'] == 'running',
   );
 }
 

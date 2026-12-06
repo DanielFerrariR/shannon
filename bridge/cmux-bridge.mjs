@@ -462,6 +462,8 @@ function parseStatusLines(text) {
       value: rest.trim(),
       icon: attrs.icon ?? null,
       color: attrs.color ?? null,
+      // An agent's state (running, idle…); cmux draws running in its accent.
+      work: attrs.work ?? null,
       priority: attrs.priority ? Number(attrs.priority) : 0,
     });
   }
