@@ -13,6 +13,10 @@ const kMonoFont = 'JetBrainsMono';
 /// Claude's orange, used for the Claude mark on agent tabs as cmux does.
 const kClaudeOrange = Color(0xFFD97757);
 
+/// Shannon's own color for "Claude is asking you something": the logo's
+/// amber, the same on every theme (not cmux's Pane Flash color).
+const kAskColor = Color(0xFFF0965A);
+
 const kMonoFallback = ['NotoSansSymbols2', 'NotoSansSymbols'];
 
 /// Holds the live cmux theme and turns it into the app's ThemeData.

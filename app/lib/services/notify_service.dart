@@ -167,7 +167,7 @@ class NotifyService {
           priority: Priority.high,
           category: AndroidNotificationCategory.message,
           icon: '@drawable/ic_stat_shannon',
-          color: const Color(0xFFF0965A), // the logo's amber
+          color: const Color(0xFFF0965A), // the logo's amber, kAskColor
           styleInformation: BigTextStyleInformation(
             body.isEmpty ? (tab ?? '') : '$body${tab != null ? '\n$tab' : ''}',
           ),

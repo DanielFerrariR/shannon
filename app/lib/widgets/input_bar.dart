@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/bridge_client.dart';
 import '../app_state.dart';
-import '../models/models.dart';
 import '../theme.dart';
 import 'command_palette.dart';
 import 'composer.dart';
@@ -19,14 +18,14 @@ class InputBar extends StatefulWidget {
   const InputBar({
     super.key,
     required this.surfaceId,
-    this.agent,
-    this.inputState,
+    this.asking = false,
     this.onSent,
   });
 
   final String surfaceId;
-  final TerminalAgentInfo? agent;
-  final Map<String, dynamic>? inputState;
+
+  /// Claude is showing a menu or question: offer the quick replies.
+  final bool asking;
   final VoidCallback? onSent;
 
   @override
@@ -480,14 +479,6 @@ class _InputBarState extends State<InputBar> {
     }
   }
 
-  bool get _awaitingHuman {
-    final s = widget.inputState;
-    if (s == null) return widget.agent?.needsInput ?? false;
-    return s['state'] == 'dialog' ||
-        s['waiting_on_human'] == true ||
-        s['lifecycle'] == 'needsInput';
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = CmuxTheme.of(context);
@@ -513,7 +504,7 @@ class _InputBarState extends State<InputBar> {
                 onCommand: _pickCommand,
                 onFile: _pickFile,
               )
-            else if (online && _awaitingHuman)
+            else if (online && widget.asking)
               QuickReplies(
                 onText: (t) => unawaited(_sendRaw(t)),
                 onKey: (k) => unawaited(_sendKey(k)),

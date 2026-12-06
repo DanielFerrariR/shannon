@@ -179,12 +179,12 @@ class QuickReplies extends StatelessWidget {
     ];
     return Container(
       height: 40,
-      color: theme.flash.withValues(alpha: 0.12),
+      color: kAskColor.withValues(alpha: 0.12),
       child: Row(
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Icon(Icons.front_hand, size: 16, color: theme.flash),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 10),
+            child: Icon(Icons.front_hand, size: 16, color: kAskColor),
           ),
           Expanded(
             child: ListView(

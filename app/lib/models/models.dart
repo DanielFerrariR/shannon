@@ -682,3 +682,11 @@ class SubAgent {
       if (a is Map) SubAgent.fromJson(a.cast()),
   ].where((a) => a.id.isNotEmpty).toList();
 }
+
+/// Whether Claude is showing a menu or question, from cmux's
+/// `surface.input_state`. Only what is on screen counts: the agent's hook
+/// status ("needsInput") can outlive the question, so it isn't used. Unknown
+/// (not fetched yet) is not asking.
+bool claudeIsAsking(Map<String, dynamic>? inputState) =>
+    inputState != null &&
+    (inputState['state'] == 'dialog' || inputState['waiting_on_human'] == true);

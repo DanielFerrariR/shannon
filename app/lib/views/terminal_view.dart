@@ -120,6 +120,7 @@ class _TerminalTabState extends State<TerminalTab>
   void _syncActive() {
     if (!mounted) return;
     if (widget.active) {
+      _forgetInputState();
       _timer ??= Timer.periodic(
         const Duration(milliseconds: 500),
         (_) => _tick(),
@@ -155,9 +156,19 @@ class _TerminalTabState extends State<TerminalTab>
     );
   }
 
+  /// What Claude showed before we looked away may be answered by now: drop
+  /// it, and ask again on the next tick, rather than show a stale question.
+  void _forgetInputState() {
+    _inputStateTick = 0;
+    if (_inputState != null && mounted) setState(() => _inputState = null);
+  }
+
   Future<void> _tick() async {
     if (_inflight || !mounted || !widget.active || !_app.isForeground) {
-      if (!_app.isForeground) _releaseViewport();
+      if (!_app.isForeground) {
+        _releaseViewport();
+        _forgetInputState();
+      }
       return;
     }
     _inflight = true;
@@ -203,7 +214,7 @@ class _TerminalTabState extends State<TerminalTab>
         }
       }
       // Agent prompt state and the transcript change slower.
-      if (++_inputStateTick % 3 == 0) {
+      if (_inputStateTick++ % 3 == 0) {
         unawaited(_refreshInputState());
         unawaited(_refreshTranscript());
       }
@@ -308,12 +319,6 @@ class _TerminalTabState extends State<TerminalTab>
       a.length == b.length &&
       [for (var i = 0; i < a.length; i++) a[i].id == b[i].id].every((x) => x);
 
-  bool get _awaitingHuman {
-    final s = _inputState;
-    if (s == null) return false;
-    return s['state'] == 'dialog' || s['waiting_on_human'] == true;
-  }
-
   Future<void> _refreshInputState() async {
     try {
       final s = await _app.client.inputState(widget.surface.id);
@@ -392,8 +397,7 @@ class _TerminalTabState extends State<TerminalTab>
           ),
         InputBar(
           surfaceId: widget.surface.id,
-          agent: agent,
-          inputState: _inputState,
+          asking: claudeIsAsking(_inputState),
           onSent: () {
             Future.delayed(const Duration(milliseconds: 120), _tick);
           },
@@ -591,7 +595,7 @@ class _TerminalTabState extends State<TerminalTab>
     );
     final screen = gridRunRows(screenOnly, theme.terminal, _fontSize);
     // Shown as it is: the input box, or whatever dialog Claude shows.
-    final asking = _awaitingHuman;
+    final asking = claudeIsAsking(_inputState);
     final block = claudeLiveBlock(screen);
     if (block.isEmpty) return const SizedBox.shrink();
     final rows = rewrapRows(
@@ -605,7 +609,7 @@ class _TerminalTabState extends State<TerminalTab>
       decoration: BoxDecoration(
         color: grid.background ?? theme.bg,
         border: asking
-            ? Border(top: BorderSide(color: theme.flash, width: 1.5))
+            ? const Border(top: BorderSide(color: kAskColor, width: 1.5))
             : null,
       ),
       padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
