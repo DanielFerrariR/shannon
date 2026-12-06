@@ -451,7 +451,7 @@ class _TerminalTabState extends State<TerminalTab>
     return AnimatedBuilder(
       animation: _flashOpacity,
       builder: (context, _) {
-        // Like cmux: a steady 2pt ring while unread; during the flash the
+        // Like cmux: a steady 2pt ring with rounded corners while unread; during the flash the
         // ring only blinks, at the same width.
         final flashing = _flash.isAnimating;
         if (!flashing && !unread) return const SizedBox.shrink();
@@ -463,6 +463,8 @@ class _TerminalTabState extends State<TerminalTab>
                   : theme.flash,
               width: 2,
             ),
+            // cmux rounds the ring's corners too.
+            borderRadius: BorderRadius.circular(6),
           ),
         );
       },
