@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -31,12 +33,34 @@ class _ChatViewState extends State<ChatView> {
   int? _pivot;
   double? _height;
 
+  /// How many messages have fallen off the front since this view opened, so
+  /// each message keeps its key (and an opened tool line stays open) as the
+  /// list slides.
+  int _dropped = 0;
+
   bool get _following => _pivot == null;
 
   @override
   void initState() {
     super.initState();
     _scroll.addListener(_onScroll);
+  }
+
+  @override
+  void didUpdateWidget(covariant ChatView old) {
+    super.didUpdateWidget(old);
+    if (identical(old.messages, widget.messages)) return;
+    final k = droppedFromFront(old.messages, widget.messages);
+    if (k == null) {
+      // Another conversation: new keys; the pivot is clamped in build.
+      _dropped += old.messages.length;
+    } else if (k > 0) {
+      // A long conversation: the bridge sends its tail, so new messages push
+      // old ones out of the front. Keep the pivot on the same message, or
+      // what you're reading would slide by one message per update.
+      _dropped += k;
+      if (_pivot != null) _pivot = max(0, _pivot! - k);
+    }
   }
 
   @override
@@ -90,7 +114,7 @@ class _ChatViewState extends State<ChatView> {
     final newer = messages.length - pivot;
 
     Widget item(int index) => Padding(
-      key: ValueKey(index),
+      key: ValueKey(_dropped + index),
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: _message(context, t, sheet, messages[index]),
     );

@@ -1,3 +1,4 @@
+import 'dart:math' show max, min;
 import 'dart:ui' show Color;
 
 Color? parseHexColor(Object? v) {
@@ -658,6 +659,39 @@ class TranscriptMessage {
         summary: j['summary'] as String? ?? '',
         error: j['error'] == true,
       );
+
+  /// The same message, ignoring what can change after it's shown (a tool
+  /// call turning into an error).
+  bool sameAs(TranscriptMessage o) =>
+      role == o.role &&
+      text == o.text &&
+      name == o.name &&
+      summary == o.summary;
+}
+
+/// How many messages fell off the front between two fetches of a
+/// conversation. The bridge sends only its tail, so once it's long, each new
+/// message pushes the oldest one out. Null when [next] doesn't continue
+/// [prev] (another session, or a subagent).
+int? droppedFromFront(
+  List<TranscriptMessage> prev,
+  List<TranscriptMessage> next,
+) {
+  if (prev.isEmpty || next.isEmpty) return 0;
+  final last = prev.length - 1;
+  bool same(int i, int j) =>
+      // The newest old message may still change (a question gets answered).
+      i == last ? prev[i].role == next[j].role : prev[i].sameAs(next[j]);
+  // A shift must line up at least one message exactly, not just the last.
+  for (var k = 0; k < max(1, last); k++) {
+    final check = min(8, min(prev.length - k, next.length));
+    var j = 0;
+    while (j < check && same(k + j, j)) {
+      j++;
+    }
+    if (j == check) return k;
+  }
+  return null;
 }
 
 /// A running subagent of a Claude Code session, from the bridge's
