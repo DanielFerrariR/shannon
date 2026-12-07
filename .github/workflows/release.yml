@@ -1,9 +1,10 @@
-# Every push to main builds a signed APK and publishes it as a GitHub release,
-# with the commits since the previous release as its changelog.
+# Every push to main runs the checks. When app/pubspec.yaml has a version
+# that isn't released yet (no v<version> tag), it also builds a signed APK and
+# an app bundle, and publishes a GitHub release with the version's notes from
+# docs/release-notes/ and the commits since the previous release (ADR-0010).
 #
-# Version: <major.minor from app/pubspec.yaml>.<run number>, e.g. 1.0.12, and
-# the run number is the Android versionCode, so each release installs over
-# the last one.
+# Version: pubspec's `version: 1.0.24+24`. The part after + is the Android
+# versionCode (and the iOS build number), so it must go up every release.
 #
 # Signing needs these repository secrets (see README, "Releases"); without
 # them the run fails rather than publish an APK that can't update yours:
@@ -53,16 +54,30 @@ jobs:
           channel: stable
           cache: true
 
+      # A release only when pubspec's version has no tag yet.
       - name: Version
         id: version
         run: |
-          base=$(sed -n 's/^version: *\([0-9]*\.[0-9]*\)\..*/\1/p' pubspec.yaml)
-          name="$base.${{ github.run_number }}"
+          v=$(sed -n 's/^version: *\([0-9.]*+[0-9]*\) *$/\1/p' pubspec.yaml)
+          if [ -z "$v" ]; then
+            echo "::error::app/pubspec.yaml needs a version like 1.0.24+24."
+            exit 1
+          fi
+          name=${v%+*}
+          tag=v$name
           echo "name=$name" >> "$GITHUB_OUTPUT"
-          echo "code=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
-          echo "tag=v$name" >> "$GITHUB_OUTPUT"
+          echo "code=${v#*+}" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "$tag is already released: checks only."
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+            echo "Releasing $tag."
+          fi
 
       - name: Signing key
+        if: steps.version.outputs.release == 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -93,6 +108,11 @@ jobs:
           npm ci --silent
           npm run -s check
 
+      # Each version has its store notes, within Play's 500 characters.
+      - name: Check the release notes
+        working-directory: .
+        run: node scripts/check-release-notes.mjs
+
       - run: flutter pub get
       - name: Check the app
         run: |
@@ -111,6 +131,7 @@ jobs:
           dart test
 
       - name: Build APK
+        if: steps.version.outputs.release == 'true'
         run: |
           flutter build apk --release \
             --build-name=${{ steps.version.outputs.name }} \
@@ -119,6 +140,7 @@ jobs:
             "$RUNNER_TEMP/shannon-${{ steps.version.outputs.tag }}.apk"
 
       - name: Build app bundle for Google Play
+        if: steps.version.outputs.release == 'true'
         run: |
           flutter build appbundle --release \
             --build-name=${{ steps.version.outputs.name }} \
@@ -127,16 +149,22 @@ jobs:
       # Kept as a private workflow artifact, not a release file: it's for
       # uploading to Play Console, not for installing.
       - uses: actions/upload-artifact@v4
+        if: steps.version.outputs.release == 'true'
         with:
           name: shannon-${{ steps.version.outputs.tag }}-aab
           path: app/build/app/outputs/bundle/release/app-release.aab
           retention-days: 30
 
       - name: Changelog
+        if: steps.version.outputs.release == 'true'
         run: |
           prev=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
           range=${prev:+$prev..}HEAD
           {
+            echo "## What's new"
+            echo
+            sed '1d;$d' "../docs/release-notes/${{ steps.version.outputs.name }}.txt"
+            echo
             if [ -n "$prev" ]; then
               echo "## Changes since $prev"
             else
@@ -150,6 +178,7 @@ jobs:
           cat "$RUNNER_TEMP/notes.md"
 
       - name: Publish release
+        if: steps.version.outputs.release == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

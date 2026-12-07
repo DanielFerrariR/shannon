@@ -177,13 +177,12 @@ A Simulator can reach a bridge on the same Mac: run one on `127.0.0.1` with `--a
 
 ## Releases
 
-Every push to `main` (unless it only changes Markdown files or `docs/`) runs `.github/workflows/release.yml`. It does three things:
+Every push to `main` (unless it only changes Markdown files or `docs/`) runs `.github/workflows/release.yml`, which checks the bridge and the app and runs the tests.
 
-1. Analyzes the app and runs the tests.
-2. Builds a signed APK.
-3. Publishes it as a GitHub release, with the commits since the previous release as the changelog.
+To release, bump `version:` in `app/pubspec.yaml` (for example `1.0.23+23` to `1.0.24+24`; the number after `+` must always go up, so each release installs over the previous one) and write what's new in `docs/release-notes/1.0.24.txt`. When the pushed version has no `v1.0.24` tag yet, the workflow also:
 
-Versions are `<major.minor from app/pubspec.yaml>.<run number>`, for example `1.0.12`. Each release has a higher Android version code, so it installs over the previous one. To bump the major or minor part, edit `version:` in `app/pubspec.yaml`.
+1. Builds a signed APK and an app bundle for Google Play (a workflow artifact).
+2. Publishes the APK as a GitHub release, with the release notes and the commits since the previous release.
 
 The workflow signs with your own release key, stored as repository secrets. Android only updates an installed app from an APK signed with the same key, so use the keystore you already sign with. From the repo folder, with `key.properties` filled in:
 
@@ -197,12 +196,11 @@ get keyPassword   | gh secret set ANDROID_KEY_PASSWORD
 
 Without these secrets the workflow fails instead of publishing an APK that can't update your installed app.
 
-**iPhone.** iOS releases aren't built by CI. Archive them in Xcode, giving the build the version of the latest Android release:
+**iPhone.** iOS releases aren't built by CI. Archive them in Xcode; the version comes from `app/pubspec.yaml`, as on Android:
 
 ```sh
-n=$(gh release view --json tagName -q .tagName | sed 's/.*\.//')
-cd app && flutter build ios --config-only --build-name 1.0.$n --build-number $n
-open ios/Runner.xcworkspace   # Product › Archive, then Distribute App › App Store Connect
+cd app && flutter build ios --config-only   # writes pubspec's version for Xcode
+open ios/Runner.xcworkspace                 # Product › Archive, then Distribute App › App Store Connect
 ```
 
 Then, in App Store Connect, add the build to the new App Store version and submit it for review.

@@ -30,7 +30,8 @@ bug fixes and refactors that don't change one of these.
 | [0003](0003-bridge-is-the-security-boundary.md) | The bridge is the security boundary | Accepted |
 | [0004](0004-no-servers-no-google-push.md) | No servers, no Google push | Accepted |
 | [0005](0005-one-mac-per-phone.md) | One phone pairs with one Mac | Accepted |
-| [0006](0006-distribution-and-releases.md) | Homebrew for the bridge, every push releases | Accepted |
+| [0006](0006-distribution-and-releases.md) | Homebrew for the bridge, every push releases | Superseded by 0010 (releases) |
 | [0007](0007-material-ui-with-legacy-bridge.md) | `material_ui`, with one bridge for the Markdown package | Accepted |
 | [0008](0008-ios-notifications-without-push.md) | iOS notifications without push | Accepted |
 | [0009](0009-ios-releases-from-xcode.md) | iOS releases are archived in Xcode by hand | Accepted |
+| [0010](0010-release-on-version-bump.md) | A release is a version bump in pubspec | Accepted |

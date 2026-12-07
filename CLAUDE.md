@@ -52,12 +52,13 @@ a new ADR.
 
 ## Releases
 
-Every push to `main` builds a signed APK (GitHub release) and an app bundle
-(workflow artifact, uploaded to Play by hand), unless only docs changed.
-iOS builds are archived in Xcode and uploaded by hand (ADR-0009), after
-`scripts/ios-version.sh` gives them the latest release's version. A version
-sent to a store gets its notes in `docs/release-notes/{version}.txt`. A
-change to `bridge/` also needs the tap formula bumped to the new tag.
+A release is a bump of `version:` in `app/pubspec.yaml` (`1.0.24+24`, the
+build number always up) plus its notes in `docs/release-notes/{version}.txt`
+(ADR-0010). Every push to `main` runs the checks; one with an untagged
+version also builds a signed APK (GitHub release) and an app bundle
+(workflow artifact, uploaded to Play by hand). iOS builds are archived in
+Xcode and uploaded by hand (ADR-0009). A release that changes `bridge/` also
+needs the tap formula bumped to the new tag.
 
 ## Testing on a device
 

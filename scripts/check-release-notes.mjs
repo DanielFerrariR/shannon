@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Checks docs/release-notes/: each {version}.txt is one <en-US> block that
-// fits Google Play's 500 characters.
+// fits Google Play's 500 characters, and app/pubspec.yaml's version has one.
 import fs from 'node:fs';
 import path from 'node:path';
 
-const dir = path.join(import.meta.dirname, '..', 'docs', 'release-notes');
+const root = path.join(import.meta.dirname, '..');
+const dir = path.join(root, 'docs', 'release-notes');
 const PLAY_MAX = 500;
 let bad = 0;
 for (const name of fs.readdirSync(dir).sort()) {
@@ -25,5 +26,14 @@ for (const name of fs.readdirSync(dir).sort()) {
   const text = m[1].trim();
   if (!text) fail('is empty');
   if ([...text].length > PLAY_MAX) fail(`${[...text].length} characters, Play allows ${PLAY_MAX}`);
+}
+const pubspec = fs.readFileSync(path.join(root, 'app', 'pubspec.yaml'), 'utf8');
+const version = pubspec.match(/^version: *(\d+\.\d+\.\d+)\+\d+ *$/m)?.[1];
+if (!version) {
+  console.error('app/pubspec.yaml: needs a version like 1.0.24+24');
+  bad++;
+} else if (!fs.existsSync(path.join(dir, `${version}.txt`))) {
+  console.error(`docs/release-notes/${version}.txt: missing, write what's new in ${version}`);
+  bad++;
 }
 if (bad) process.exit(1);

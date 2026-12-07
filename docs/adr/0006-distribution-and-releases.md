@@ -1,6 +1,6 @@
 # ADR-0006: Homebrew for the bridge, every push releases
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-0010 (releases); the Homebrew part stands
 - **Date:** 2026-12-06
 
 ## Context
