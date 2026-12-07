@@ -1,10 +1,16 @@
 # App Store listing
 
 Source text for the App Store Connect listing of
-[Shannon - Remote Terminal](https://apps.apple.com/us/app/shannon-remote-terminal/id6843808840).
+[Shannon: Remote Terminal](https://apps.apple.com/us/app/shannon-remote-terminal/id6843808840).
 Edit it here first, then paste it into App Store Connect. It follows the
 [Google Play listing](play-listing.md), adapted for iPhone: keep the two in
 step. What's new per version is in [`release-notes/`](release-notes/).
+Keywords and promotional text aren't on the public page: add them here from
+App Store Connect.
+
+**Name** (30 max): Shannon: Remote Terminal
+
+**Subtitle** (30 max): Your coding agents, on the go
 
 ## Description (4000 max)
 

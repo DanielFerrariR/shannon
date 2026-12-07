@@ -1,7 +1,6 @@
 <en-US>
 • Long chats hold still while you read scrolled up, instead of jumping as new messages arrive.
-• The quick-reply bar shows only when Claude is asking you, in Shannon's amber.
+• The quick-reply bar shows only when Claude is actually asking something, in Shannon's amber.
 • The / and @ pickers read top-down like the / sheet, and show where each command comes from.
 • Colors closer to the Mac: rounded unread ring, tab dot in the macOS accent, running agents in cmux's accent.
-Some of this needs the latest bridge: on the Mac, run brew upgrade shannon-bridge, then shannon-bridge restart.
 </en-US>
