@@ -15,6 +15,9 @@ why (lasting decisions), see `docs/adr/`.
   `shannon_lints`, `dependency_validator`, `undead` (dead code),
   `flutter test`; the lints package's tests; knip on the JS (bridge,
   `mock/`, `store/`, `scripts/`).
+- Git hooks (`lefthook.yml`, installed by `pnpm install`): pre-commit
+  formats staged Dart and `oxlint --fix`es staged bridge files; pre-push
+  runs `scripts/check.sh`.
 - Size limits (Dart and the bridge): files 800 lines, functions 120, Flutter
   `build` 150. Split by feature rather than raising them.
 - Scoped: `cd app && flutter analyze && flutter test test/<file>`;

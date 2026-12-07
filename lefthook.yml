@@ -1,0 +1,23 @@
+# Git hooks, like Liquify's. Installed by `pnpm install` (the prepare script).
+# Skip once with LEFTHOOK=0 git push.
+# https://github.com/evilmartians/lefthook
+
+pre-commit:
+  parallel: true
+  commands:
+    format-dart:
+      glob: "**/*.dart"
+      run: dart format {staged_files}
+      stage_fixed: true
+
+    lint-bridge:
+      root: "bridge/"
+      glob: "*.mjs"
+      run: pnpm exec oxlint --fix {staged_files}
+      stage_fixed: true
+
+pre-push:
+  commands:
+    # Everything CI runs (scripts/check.sh), so a push that would fail never leaves.
+    check:
+      run: pnpm -s check
