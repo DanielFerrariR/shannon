@@ -84,29 +84,37 @@ class _TabStripState extends State<TabStrip> {
             bottom: 0,
             child: Container(height: 1, color: t.divider),
           ),
-          ListView(
-            scrollDirection: Axis.horizontal,
+          Row(
             children: [
-              for (final s in ws.surfaces)
-                _chip(context, app, t, ws, s, s.id == selected),
-              IconButton(
-                icon: Icon(Icons.add, size: 20, color: t.muted),
-                tooltip: 'New terminal tab',
-                onPressed: () async {
-                  try {
-                    await app.client.newTerminal(ws.id);
-                    await app.refresh();
-                    final last = app.selectedWorkspace?.surfaces.lastOrNull;
-                    if (last != null) app.selectSurface(last.id);
-                  } catch (e) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context)
-                          .showSnackBar(SnackBar(content: Text('$e')));
-                    }
-                  }
-                },
+              Expanded(
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    for (final s in ws.surfaces)
+                      _chip(context, app, t, ws, s, s.id == selected),
+                    IconButton(
+                      icon: Icon(Icons.add, size: 20, color: t.muted),
+                      tooltip: 'New terminal tab',
+                      onPressed: () async {
+                        try {
+                          await app.client.newTerminal(ws.id);
+                          await app.refresh();
+                          final last =
+                              app.selectedWorkspace?.surfaces.lastOrNull;
+                          if (last != null) app.selectSurface(last.id);
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context)
+                                .showSnackBar(SnackBar(content: Text('$e')));
+                          }
+                        }
+                      },
+                    ),
+                  ],
+                ),
               ),
-              // Like the Mac's tab bar: new terminal, then new browser.
+              // Like the Mac's tab bar: + follows the last tab, and new
+              // browser stays at the right end.
               IconButton(
                 icon: Icon(Icons.public, size: 19, color: t.muted),
                 tooltip: 'New browser tab',
