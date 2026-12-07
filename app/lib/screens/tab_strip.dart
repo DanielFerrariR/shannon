@@ -92,29 +92,16 @@ class _TabStripState extends State<TabStrip> {
                   children: [
                     for (final s in ws.surfaces)
                       _chip(context, app, t, ws, s, s.id == selected),
-                    IconButton(
-                      icon: Icon(Icons.add, size: 20, color: t.muted),
-                      tooltip: 'New terminal tab',
-                      onPressed: () async {
-                        try {
-                          await app.client.newTerminal(ws.id);
-                          await app.refresh();
-                          final last =
-                              app.selectedWorkspace?.surfaces.lastOrNull;
-                          if (last != null) app.selectSurface(last.id);
-                        } catch (e) {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context)
-                                .showSnackBar(SnackBar(content: Text('$e')));
-                          }
-                        }
-                      },
-                    ),
                   ],
                 ),
               ),
-              // Like the Mac's tab bar: + follows the last tab, and new
-              // browser stays at the right end.
+              // Like the Mac's tab bar: new terminal and new browser at the
+              // right end, in reach however many tabs there are.
+              IconButton(
+                icon: Icon(Icons.terminal, size: 19, color: t.muted),
+                tooltip: 'New terminal tab',
+                onPressed: () => _newTerminal(context, app, ws),
+              ),
               IconButton(
                 icon: Icon(Icons.public, size: 19, color: t.muted),
                 tooltip: 'New browser tab',
@@ -125,6 +112,24 @@ class _TabStripState extends State<TabStrip> {
         ],
       ),
     );
+  }
+
+  Future<void> _newTerminal(
+    BuildContext context,
+    AppState app,
+    WorkspaceInfo ws,
+  ) async {
+    try {
+      await app.client.newTerminal(ws.id);
+      await app.refresh();
+      final last = app.selectedWorkspace?.surfaces.lastOrNull;
+      if (last != null) app.selectSurface(last.id);
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$e')));
+      }
+    }
   }
 
   Widget _chip(
