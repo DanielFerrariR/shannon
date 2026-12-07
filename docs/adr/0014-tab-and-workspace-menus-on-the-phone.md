@@ -45,8 +45,8 @@ dot was left.
     the phone.
   - *Mute workspace notifications*: cmux has no socket method for it.
   - *Copy workspace link*: the link opens only on the Mac.
-  - *Forward notifications to my iPhone*: the phone is where they go; the
-    bell's sheet links to Shannon's notification settings instead.
+  - *Forward notifications to my iPhone*: the phone is where they go
+    already; turning them on or off is in Settings, next to the bell.
 
 ## Consequences
 

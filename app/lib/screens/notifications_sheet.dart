@@ -5,7 +5,6 @@ import '../models/menu_logic.dart';
 import '../models/models.dart';
 import '../theme.dart';
 import '../widgets/menu_sheet.dart';
-import 'settings_screen.dart';
 
 /// The Mac's notifications panel (its bell): every notification, newest
 /// first, or only [workspace]'s (the workspace menu's Notifications). A tap
@@ -96,17 +95,6 @@ class _NotificationsSheetState extends State<_NotificationsSheet> {
                     ],
                   ),
           ),
-          if (ws == null) ...[
-            const Divider(height: 1),
-            ListTile(
-              leading: const Icon(Icons.settings_outlined),
-              title: const Text('Notification settings'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
-              ),
-            ),
-          ],
         ],
       ),
     );
