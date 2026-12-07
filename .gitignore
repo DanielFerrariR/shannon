@@ -38,3 +38,7 @@ socket-password
 node_modules/
 packages/*/.dart_tool/
 __pycache__/
+
+# Personal Claude Code settings and notes, never shared
+.claude/settings.local.json
+CLAUDE.local.md
