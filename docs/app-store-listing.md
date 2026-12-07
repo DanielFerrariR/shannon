@@ -5,12 +5,21 @@ Source text for the App Store Connect listing of
 Edit it here first, then paste it into App Store Connect. It follows the
 [Google Play listing](play-listing.md), adapted for iPhone: keep the two in
 step. What's new per version is in [`release-notes/`](release-notes/).
-Keywords and promotional text aren't on the public page: add them here from
-App Store Connect.
 
 **Name** (30 max): Shannon: Remote Terminal
 
 **Subtitle** (30 max): Your coding agents, on the go
+
+**Promotional text** (170 max, changes without a new version):
+
+> Follow and answer Claude Code in cmux on your Mac, from your iPhone. Everything stays between your phone and your Mac, over your own Tailscale network.
+
+**Keywords** (100 max, comma-separated):
+
+> terminal,ai,agent,coding,remote,mac,developer,cli,shell,console,prompt,llm,companion,chat,code
+
+**Support URL:** https://github.com/DanielFerrariR/shannon
+**Copyright:** 2026 Daniel Ferrari
 
 ## Description (4000 max)
 
