@@ -40,6 +40,12 @@ class _ChatViewState extends State<ChatView> {
 
   bool get _following => _pivot == null;
 
+  /// The built messages, by key, to find which one is at the top of the
+  /// screen; and the prompt the bar at the top shows (an index), if any.
+  final _built = <int, BuildContext>{};
+  final _viewKey = GlobalKey();
+  int? _prompt;
+
   @override
   void initState() {
     super.initState();
@@ -69,7 +75,75 @@ class _ChatViewState extends State<ChatView> {
     super.dispose();
   }
 
+  /// The message at the top of the screen, and whether its top is cut off.
+  (int, bool)? _topMessage() {
+    final view = _viewKey.currentContext?.findRenderObject() as RenderBox?;
+    if (view == null || !view.hasSize) return null;
+    (int, bool)? top;
+    double? topY;
+    for (final e in _built.entries) {
+      final box = e.value.findRenderObject() as RenderBox?;
+      if (box == null || !box.attached || !box.hasSize) continue;
+      final y = box.localToGlobal(Offset.zero, ancestor: view).dy;
+      if (y + box.size.height <= 0 || y >= view.size.height) continue;
+      if (topY == null || y < topY) {
+        topY = y;
+        top = (e.key - _dropped, y < 0);
+      }
+    }
+    return top;
+  }
+
+  /// Like Claude Code's sticky prompt: scrolled up, the bar at the top shows
+  /// the prompt of the reply you're reading, while it's off screen.
+  void _updatePrompt() {
+    if (!mounted) return;
+    final top = _following ? null : _topMessage();
+    final i = top == null
+        ? null
+        : promptAbove(widget.messages, top.$1, topCut: top.$2);
+    if (i != _prompt) setState(() => _prompt = i);
+  }
+
+  /// Measures once the frame has laid out: a scroll moves the messages only
+  /// at the next layout.
+  bool _promptScheduled = false;
+  void _schedulePrompt() {
+    if (_promptScheduled) return;
+    _promptScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _promptScheduled = false;
+      _updatePrompt();
+    });
+  }
+
+  /// Scrolls the prompt in the bar to the top of the screen. Far above, it
+  /// isn't built yet: go up a screen at a time until it is.
+  Future<void> _jumpToPrompt() async {
+    final i = _prompt;
+    if (i == null) return;
+    for (var n = 0; n < 40 && mounted && _scroll.hasClients; n++) {
+      final p = _scroll.position;
+      final view = _viewKey.currentContext?.findRenderObject() as RenderBox?;
+      final box = _built[_dropped + i]?.findRenderObject() as RenderBox?;
+      if (view != null && box != null && box.attached && box.hasSize) {
+        final y = box.localToGlobal(Offset.zero, ancestor: view).dy;
+        // Reversed: more offset moves the content down.
+        await _scroll.animateTo(
+          min(p.maxScrollExtent, p.pixels - y),
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+        return;
+      }
+      if (p.pixels >= p.maxScrollExtent) return;
+      _scroll.jumpTo(min(p.maxScrollExtent, p.pixels + p.viewportDimension));
+      await WidgetsBinding.instance.endOfFrame;
+    }
+  }
+
   void _onScroll() {
+    _schedulePrompt();
     final p = _scroll.position;
     final atBottom = p.pixels <= p.minScrollExtent + 24;
     if (_following && !atBottom) {
@@ -80,6 +154,44 @@ class _ChatViewState extends State<ChatView> {
       p.correctPixels(p.pixels - p.minScrollExtent);
       setState(() => _pivot = null);
     }
+  }
+
+  Widget _promptBar(ThemeController t, TranscriptMessage m) {
+    final mono = TextStyle(
+      fontFamily: kMonoFont,
+      fontFamilyFallback: kMonoFallback,
+      fontSize: widget.fontSize,
+      height: 1.4,
+    );
+    return Material(
+      color: t.surfaceHigh,
+      child: InkWell(
+        onTap: _jumpToPrompt,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 7),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: t.divider)),
+          ),
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: '❯ ',
+                  style: mono.copyWith(color: t.muted),
+                ),
+                TextSpan(
+                  text: m.text.replaceAll(RegExp(r'\s+'), ' ').trim(),
+                  style: mono.copyWith(color: t.termFg),
+                ),
+              ],
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ),
+    );
   }
 
   void _jumpToBottom() {
@@ -113,11 +225,20 @@ class _ChatViewState extends State<ChatView> {
     final pivot = _pivot ?? messages.length;
     final newer = messages.length - pivot;
 
-    Widget item(int index) => Padding(
+    Widget item(int index) => _Tracked(
       key: ValueKey(_dropped + index),
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: _message(context, t, sheet, messages[index]),
+      id: _dropped + index,
+      registry: _built,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: _message(context, t, sheet, messages[index]),
+      ),
     );
+    // New messages and a changing layout move what's at the top too.
+    _schedulePrompt();
+    final prompt = _prompt != null && _prompt! < messages.length
+        ? messages[_prompt!]
+        : null;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -146,6 +267,7 @@ class _ChatViewState extends State<ChatView> {
                 return false;
               },
               child: CustomScrollView(
+                key: _viewKey,
                 controller: _scroll,
                 reverse: true, // newest at the bottom, like the terminal
                 center: _centerKey,
@@ -173,6 +295,13 @@ class _ChatViewState extends State<ChatView> {
                 ],
               ),
             ),
+            if (prompt != null && !_following)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: _promptBar(t, prompt),
+              ),
             if (!_following)
               Positioned(
                 right: 12,
@@ -298,6 +427,57 @@ class _ChatViewState extends State<ChatView> {
         );
     }
   }
+}
+
+/// The prompt behind what's at the top of the screen: the last user message
+/// at or before [top] (the message there), unless it's that message and
+/// fully on screen. Null when there's none.
+int? promptAbove(
+  List<TranscriptMessage> messages,
+  int top, {
+  required bool topCut,
+}) {
+  for (var i = min(top, messages.length - 1); i >= 0; i--) {
+    if (messages[i].role != 'user') continue;
+    return i == top && !topCut ? null : i;
+  }
+  return null;
+}
+
+/// Keeps [registry] pointing at the messages that are built, by [id].
+class _Tracked extends StatefulWidget {
+  const _Tracked({
+    super.key,
+    required this.id,
+    required this.registry,
+    required this.child,
+  });
+
+  final int id;
+  final Map<int, BuildContext> registry;
+  final Widget child;
+
+  @override
+  State<_Tracked> createState() => _TrackedState();
+}
+
+class _TrackedState extends State<_Tracked> {
+  @override
+  void initState() {
+    super.initState();
+    widget.registry[widget.id] = context;
+  }
+
+  @override
+  void dispose() {
+    if (widget.registry[widget.id] == context) {
+      widget.registry.remove(widget.id);
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// "● Bash  npm test": one line, tap to see the whole summary.
