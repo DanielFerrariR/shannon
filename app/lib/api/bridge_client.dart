@@ -409,6 +409,37 @@ class BridgeClient {
     return (r as Map).cast<String, dynamic>();
   }
 
+  /// The copy's frames ("frame") and its URL, title and focus ("info"),
+  /// streamed at [width]×[height] logical pixels while listened to.
+  Stream<BridgeEvent> browserStream(
+    String surfaceId, {
+    required double width,
+    required double height,
+    required double dpr,
+  }) => bridgeEventStream(conn, '/phone-browser/stream', {
+    'surface_id': surfaceId,
+    'width': '$width',
+    'height': '$height',
+    'dpr': '$dpr',
+  });
+
+  /// A finger on the copy at [x], [y] CSS pixels: [type] is start, move,
+  /// end or cancel. After an end, whether a text field has focus.
+  Future<bool> browserTouch(
+    String surfaceId,
+    String type,
+    double x,
+    double y,
+  ) async {
+    final r = await _post('/phone-browser/touch', {
+      'surface_id': surfaceId,
+      'type': type,
+      'x': x,
+      'y': y,
+    });
+    return r is Map && r['editable'] == true;
+  }
+
   /// Saves a PNG of the copy in the uploads folder on the Mac and returns
   /// its path: the whole page, or [clip], a region of what the phone shows
   /// in CSS pixels.
@@ -466,18 +497,29 @@ class BridgeEvent {
   final Map<String, dynamic> data;
 }
 
-Stream<BridgeEvent> bridgeEvents(BridgeConnection conn) async* {
+Stream<BridgeEvent> bridgeEvents(BridgeConnection conn) =>
+    bridgeEventStream(conn, '/events');
+
+/// The server-sent events of [path]. A refused request throws a
+/// [BridgeException] with the bridge's message.
+Stream<BridgeEvent> bridgeEventStream(
+  BridgeConnection conn,
+  String path, [
+  Map<String, String>? query,
+]) async* {
   final client = http.Client();
   try {
-    final req = http.Request('GET', conn.uri('/events'))
+    final req = http.Request('GET', conn.uri(path, query))
       ..headers['authorization'] = 'Bearer ${conn.token}'
       ..headers['accept'] = 'text/event-stream';
     final resp = await client.send(req).timeout(const Duration(seconds: 15));
     if (resp.statusCode != 200) {
-      throw BridgeException(
-        'events: HTTP ${resp.statusCode}',
-        status: resp.statusCode,
-      );
+      var message = '$path: HTTP ${resp.statusCode}';
+      try {
+        final body = jsonDecode(await resp.stream.bytesToString()) as Map;
+        message = ((body['error'] as Map?)?['message'] as String?) ?? message;
+      } catch (_) {}
+      throw BridgeException(message, status: resp.statusCode);
     }
     var event = 'message';
     final data = StringBuffer();

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_state.dart';
 import '../models/models.dart';
 import '../theme.dart';
+import '../views/browser_view.dart';
 import '../views/other_views.dart';
 import '../views/terminal_view.dart';
 import 'bridge_help_screen.dart';

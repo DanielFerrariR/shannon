@@ -481,6 +481,8 @@ async function phoneBrowserAction(p, body) {
       log(`browser screenshot: ${saved.name} (${saved.size} bytes)`);
       return { path: saved.path };
     }
+    case '/phone-browser/touch':
+      return phoneBrowser.touch(sid, body.type, num(body.x ?? 0, 'x'), num(body.y ?? 0, 'y'));
     case '/phone-browser/tap':
       return phoneBrowser.tap(sid, num(body.x, 'x'), num(body.y, 'y'));
     case '/phone-browser/scroll':
@@ -493,6 +495,54 @@ async function phoneBrowserAction(p, body) {
       return phoneBrowser.nav(sid, body.action, body.url);
     default:
       throw httpError(404, 'unknown phone browser action');
+  }
+}
+
+/**
+ * GET /phone-browser/stream: the copy's frames as server-sent events
+ * ("frame", and "info" with its URL, title and focus), until the phone goes
+ * away. Each frame waits for the last one to be sent.
+ */
+async function openBrowserStream(req, res, q) {
+  const sid = q.get('surface_id');
+  if (!sid) throw httpError(400, 'surface_id required');
+  const found = await findSurface(sid);
+  if (!found || found.surface.kind !== 'browser') throw httpError(404, 'browser surface not found');
+  const size = {
+    width: num(q.get('width'), 'width'),
+    height: num(q.get('height'), 'height'),
+    dpr: Number(q.get('dpr')) || 2,
+  };
+  let closed = false;
+  const send = (event, data) =>
+    new Promise((resolve) => {
+      if (closed) return resolve();
+      if (res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)) resolve();
+      else res.once('drain', resolve);
+    });
+  res.writeHead(200, {
+    'content-type': 'text/event-stream',
+    'cache-control': 'no-store',
+    connection: 'keep-alive',
+    'x-accel-buffering': 'no',
+  });
+  let stop = null;
+  const ping = setInterval(() => send('ping', {}), 20000);
+  req.on('close', () => {
+    closed = true;
+    clearInterval(ping);
+    stop?.();
+    res.emit('drain'); // release a frame waiting on a dead connection
+  });
+  try {
+    stop = await phoneBrowser.stream(sid, size, {
+      onFrame: (frame) => send('frame', frame),
+      onInfo: (info) => send('info', info),
+    });
+    if (closed) stop();
+  } catch (e) {
+    await send('error', { message: e.message });
+    res.end();
   }
 }
 
@@ -631,6 +681,10 @@ async function route(req, res) {
 
   if (p.startsWith('/browser/') && req.method === 'POST') {
     return sendJson(res, 200, { ok: true, result: await browserAction(p, await readBody(req)) });
+  }
+
+  if (p === '/phone-browser/stream' && req.method === 'GET') {
+    return openBrowserStream(req, res, url.searchParams);
   }
 
   if (p.startsWith('/phone-browser/') && req.method === 'POST') {

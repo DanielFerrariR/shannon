@@ -239,6 +239,16 @@ test('refuses a browser screenshot of a bad region, or of a tab that is no brows
   assert.equal(notBrowser.status, 404);
 });
 
+test('refuses an unknown touch, and a frame stream of a tab that is no browser', async () => {
+  const touch = await call('/phone-browser/touch', {
+    method: 'POST',
+    body: { surface_id: 'BR-1', type: 'pinch', x: 1, y: 1 },
+  });
+  assert.equal(touch.status, 400);
+  const stream = await call('/phone-browser/stream?surface_id=MD-1&width=400&height=800');
+  assert.equal(stream.status, 404);
+});
+
 test('answers 404 for unknown routes', async () => {
   assert.equal((await call('/nope')).status, 404);
 });

@@ -36,7 +36,7 @@ Screens from a mock Mac with an invented project (see `mock/`), not real session
   - Attach photos (camera or gallery) and files with the 📎 button. Each one shows as a chip like `[Image 1: shot.jpg]`, and one backspace removes it. It goes to your Mac right away, and the message gets its path there, so Claude can open it. Sent photos show as thumbnails in the chat.
   - Quick-reply chips (`1`, `2`, `3`, `y`, `n`, `Esc`, `⇧Tab`) appear when an agent is asking something.
 - **Markdown tabs** are rendered natively, and they live-reload.
-- **Browser tabs** show a phone-sized copy of the page, run by the bridge in a hidden headless Chrome on the Mac (needs Google Chrome, Chromium, Edge or Brave installed). It opens the Mac tab's page and follows it when the Mac tab moves; taps, scrolls and typing act on the copy, so the Mac's tab never changes. It's a separate browser: it doesn't share the Mac tab's logins or state, but it runs on the Mac, so localhost pages work. You can also open the page on the phone. ⋮ → **Screenshot page** or **Screenshot section** (drag a box) copies a screenshot, like cmux: paste it into a message and it becomes an image chip.
+- **Browser tabs** show a phone-sized copy of the page, run by the bridge in a hidden headless Chrome on the Mac (needs Google Chrome, Chromium, Edge or Brave installed). It opens the Mac tab's page and follows it when the Mac tab moves. Frames stream in as the page changes, and you use it like a phone browser: your finger scrolls and taps the copy, and tapping a text field opens the phone's keyboard to type into it. The Mac's tab never changes. It's a separate browser: it doesn't share the Mac tab's logins or state, but it runs on the Mac, so localhost pages work. You can also open the page on the phone. ⋮ → **Screenshot page** or **Screenshot section** (drag a box) copies a screenshot, like cmux: paste it into a message and it becomes an image chip.
 - **Notifications.** "Claude finished" and "Agent is asking a question" arrive as phone notifications, and tapping one opens that tab. There's no Google or Apple push: on Android a small foreground service keeps a stream open over your tailnet. On iPhone the stream runs while Shannon is open; in the background iOS only lets it check every 15 minutes or more, so alerts can arrive late.
 - **Create workspaces and terminals**, and rename or close them.
 
@@ -49,7 +49,7 @@ Phone app   ──HTTP + SSE, bearer token──▶ cmux-bridge (Node, on the Ma
 
 `bridge/cmux-bridge.mjs` is a small Node server with no dependencies. It exposes an **allowlisted** subset of the cmux socket API (the list is `bridge/allowlist.mjs`):
 - tree and state, terminal replay/input, workspaces and tabs, notifications;
-- frames of the phone-sized browser copy, plus taps, scrolls and typing on it (web pages only: `http` and `https`, never `file:`), and screenshots of it, saved with the attachments below;
+- frames of the phone-sized browser copy (streamed while its tab is open on the phone), plus touches, scrolls and typing on it (web pages only: `http` and `https`, never `file:`), and screenshots of it, saved with the attachments below;
 - markdown files that are already open in a tab;
 - the transcript of the Claude Code session cmux reports in a terminal (only files under `~/.claude/projects`);
 - for the compose box, the names and descriptions of commands and skills, and the names (never the contents) of the files in the session's project folder;
@@ -191,7 +191,7 @@ Then, in App Store Connect, add the build to the new App Store version and submi
 ## Notes and limits
 
 - **One Mac at a time.**
-- **Browser tabs are frame-based** (about one frame a second), not a video stream, and show a separate copy of the page, not the Mac's tab itself.
+- **Browser tabs show a separate copy of the page**, not the Mac's tab itself, streamed as JPEG frames (up to about 15 a second), so video and fast animation are choppy. With an older bridge, or in the web build, frames come about once a second and a box types into the page.
 - **Tabs that are neither terminals, markdown nor browsers** (diff, file preview…) show a snapshot of the cmux window.
 - **The bridge relies on cmux socket methods** that cmux's own mobile app uses (`mobile.workspace.list`, `terminal.replay` and its viewport reports). A cmux update could change them.
 

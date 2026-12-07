@@ -19,7 +19,11 @@ const CHROME_PATHS = [
   '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
   '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
 ];
-const PROFILE_DIR = path.join(os.homedir(), '.config', 'cmux-bridge', 'phone-browser');
+// In the bridge's config folder, so a second bridge (a test one) has its own.
+const PROFILE_DIR = path.join(
+  process.env.CMUX_BRIDGE_CONFIG_DIR || path.join(os.homedir(), '.config', 'cmux-bridge'),
+  'phone-browser',
+);
 const MOBILE_UA =
   'Mozilla/5.0 (Linux; Android 15; Pixel) AppleWebKit/537.36 (KHTML, like Gecko) ' +
   'Chrome/131.0.0.0 Mobile Safari/537.36';
@@ -56,6 +60,27 @@ export function parseClip(clip) {
   return out;
 }
 
+// Streamed frames: at most one per this many ms, so a scroll can't flood
+// the tailnet.
+const MIN_FRAME_MS = 66;
+
+// The page's URL and title, and whether a text field has focus (the phone
+// then opens its keyboard).
+const INFO_JS = `JSON.stringify({url: location.href, title: document.title, editable: (() => {
+  const e = document.activeElement;
+  if (!e) return false;
+  if (e.isContentEditable || e.tagName === 'TEXTAREA') return true;
+  return e.tagName === 'INPUT' && !['button', 'checkbox', 'radio', 'submit', 'reset', 'file',
+    'image', 'range', 'color', 'hidden'].includes(e.type);
+})()})`;
+
+const TOUCH_TYPES = {
+  start: 'touchStart',
+  move: 'touchMove',
+  end: 'touchEnd',
+  cancel: 'touchCancel',
+};
+
 // Chrome can't capture taller than this many device pixels in one image.
 const MAX_CAPTURE_PX = 16384;
 
@@ -68,6 +93,7 @@ class Cdp {
     this.ws = ws;
     this.nextId = 1;
     this.pending = new Map();
+    this.listeners = new Set(); // (msg) => void, for events (no id)
     ws.addEventListener('message', (ev) => {
       let msg;
       try {
@@ -77,7 +103,10 @@ class Cdp {
       } catch {
         return;
       }
-      if (msg.id == null) return;
+      if (msg.id == null) {
+        for (const l of this.listeners) l(msg);
+        return;
+      }
       const p = this.pending.get(msg.id);
       if (!p) return;
       this.pending.delete(msg.id);
@@ -93,6 +122,16 @@ class Cdp {
       this.pending.clear();
       this.closed = true;
     });
+  }
+
+  /// Calls [fn] with each event of [method] for [sessionId]; returns a
+  /// function that stops it.
+  on(method, sessionId, fn) {
+    const l = (msg) => {
+      if (msg.method === method && msg.sessionId === sessionId) fn(msg.params ?? {});
+    };
+    this.listeners.add(l);
+    return () => this.listeners.delete(l);
   }
 
   send(method, params = {}, sessionId, timeoutMs = 15000) {
@@ -246,6 +285,18 @@ export class PhoneBrowser {
   /// to a new page if it moved.
   async shot(surfaceId, { width, height, dpr }) {
     const { cdp, pg } = await this.#page(surfaceId, { width, height, dpr });
+    await this.#followMac(surfaceId, cdp, pg);
+    const shot = await cdp.send(
+      'Page.captureScreenshot',
+      { format: 'jpeg', quality: 70 },
+      pg.sessionId,
+    );
+    const { url = null, title = null } = (await this.#info(cdp, pg).catch(() => null)) ?? {};
+    return { jpeg_base64: shot.data, url, title, css_width: pg.w, css_height: pg.h };
+  }
+
+  /// Opens the Mac tab's page in the copy when the Mac tab moved.
+  async #followMac(surfaceId, cdp, pg) {
     const mac = await this.macUrl(surfaceId).catch(() => null);
     // Only web pages: a file: or chrome: page would expose the Mac's files
     // or browser internals to the phone.
@@ -254,17 +305,87 @@ export class PhoneBrowser {
       await cdp.send('Page.navigate', { url: mac }, pg.sessionId);
       await new Promise((r) => setTimeout(r, 400));
     }
-    const shot = await cdp.send(
-      'Page.captureScreenshot',
-      { format: 'jpeg', quality: 70 },
+  }
+
+  async #info(cdp, pg) {
+    return JSON.parse((await this.#eval(cdp, pg, INFO_JS)) ?? 'null');
+  }
+
+  /// Streams the copy at the phone's size: [onFrame] gets each new frame
+  /// (when the page changes, at most about 15 a second, the next one only
+  /// once the promise it returns settles) and [onInfo] the URL, title and
+  /// focus whenever they change. Returns a function that stops it.
+  async stream(surfaceId, size, { onFrame, onInfo }) {
+    const { cdp, pg } = await this.#page(surfaceId, size);
+    await this.#followMac(surfaceId, cdp, pg);
+    const viewer = { onFrame };
+    pg.viewers ??= new Set();
+    pg.viewers.add(viewer);
+    pg.unlisten ??= cdp.on('Page.screencastFrame', pg.sessionId, (f) => this.#frame(cdp, pg, f));
+    // (Re)started, so the frames are at this size.
+    await cdp.send('Page.stopScreencast', {}, pg.sessionId).catch(() => {});
+    await cdp.send(
+      'Page.startScreencast',
+      {
+        format: 'jpeg',
+        quality: 70,
+        maxWidth: Math.round(pg.w * pg.dpr),
+        maxHeight: Math.round(pg.h * pg.dpr),
+      },
       pg.sessionId,
     );
-    const info =
-      (await this.#eval(cdp, pg, 'JSON.stringify({url:location.href,title:document.title})').catch(
-        () => null,
-      )) ?? '{}';
-    const { url = null, title = null } = JSON.parse(info);
-    return { jpeg_base64: shot.data, url, title, css_width: pg.w, css_height: pg.h };
+    let last = null;
+    const tick = async () => {
+      if (!pg.viewers?.has(viewer)) return;
+      pg.lastUsed = Date.now();
+      await this.#followMac(surfaceId, cdp, pg).catch(() => {});
+      const info = await this.#info(cdp, pg).catch(() => null);
+      const key = JSON.stringify(info);
+      if (info && key !== last) {
+        last = key;
+        onInfo(info);
+      }
+    };
+    const timer = setInterval(tick, 1000);
+    tick();
+    return () => {
+      clearInterval(timer);
+      pg.viewers.delete(viewer);
+      if (pg.viewers.size) return;
+      pg.unlisten?.();
+      pg.unlisten = null;
+      cdp.send('Page.stopScreencast', {}, pg.sessionId).catch(() => {});
+    };
+  }
+
+  async #frame(cdp, pg, f) {
+    const started = Date.now();
+    const frame = { jpeg_base64: f.data, css_width: pg.w, css_height: pg.h };
+    await Promise.all(
+      [...(pg.viewers ?? [])].map((v) => Promise.resolve(v.onFrame(frame)).catch(() => {})),
+    );
+    const wait = MIN_FRAME_MS - (Date.now() - started);
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    // Chrome sends the next frame only after this.
+    cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }, pg.sessionId).catch(() => {});
+  }
+
+  /// A finger on the copy: [type] is start, move, end or cancel, at x, y in
+  /// CSS pixels. After an end, says whether a text field now has focus.
+  async touch(surfaceId, type, x, y) {
+    const t = TOUCH_TYPES[type];
+    if (!t) throw Object.assign(new Error('unknown touch type'), { status: 400 });
+    const { cdp, pg } = await this.#page(surfaceId);
+    const lifted = t === 'touchEnd' || t === 'touchCancel';
+    await cdp.send(
+      'Input.dispatchTouchEvent',
+      { type: t, touchPoints: lifted ? [] : [{ x, y, id: 1 }] },
+      pg.sessionId,
+    );
+    if (t !== 'touchEnd') return { ok: true };
+    await new Promise((r) => setTimeout(r, 80)); // let the tap land
+    const info = await this.#info(cdp, pg).catch(() => null);
+    return { ok: true, editable: !!info?.editable };
   }
 
   /// A PNG of the copy: the whole page, or [clip] (see parseClip), a region
@@ -372,7 +493,7 @@ export class PhoneBrowser {
   async #reapIdle() {
     const now = Date.now();
     for (const [sid, pg] of this.pages) {
-      if (now - pg.lastUsed > PAGE_IDLE_MS) {
+      if (!pg.viewers?.size && now - pg.lastUsed > PAGE_IDLE_MS) {
         this.pages.delete(sid);
         this.cdp?.send('Target.closeTarget', { targetId: pg.targetId }).catch(() => {});
       }
