@@ -99,20 +99,34 @@ class _TabStripState extends State<TabStrip> {
               // right end, in reach however many tabs there are.
               IconButton(
                 icon: Icon(Icons.terminal, size: 19, color: t.muted),
+                style: _barButton,
                 tooltip: 'New terminal tab',
                 onPressed: () => _newTerminal(context, app, ws),
               ),
+              const SizedBox(width: 4),
               IconButton(
                 icon: Icon(Icons.public, size: 19, color: t.muted),
+                style: _barButton,
                 tooltip: 'New browser tab',
                 onPressed: () => newBrowserTab(context, ws),
               ),
+              const SizedBox(width: 4),
             ],
           ),
         ],
       ),
     );
   }
+
+  /// The bar's buttons, as in Liquify: a 40 dp circle that is the whole
+  /// tap target (no padding out to 48 dp), 4 dp apart.
+  static final _barButton = IconButton.styleFrom(
+    shape: const CircleBorder(),
+    padding: EdgeInsets.zero,
+    minimumSize: const Size.square(40),
+    fixedSize: const Size.square(40),
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  );
 
   Future<void> _newTerminal(
     BuildContext context,
