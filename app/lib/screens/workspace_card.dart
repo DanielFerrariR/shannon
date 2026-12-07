@@ -123,7 +123,10 @@ class WorkspaceCard extends StatelessWidget {
                                   : e.isRunningAgent
                                   ? t.cmuxAccent
                                   : (e.color ?? mutedColor),
-                              onFill ?? mutedColor,
+                              onFill ??
+                                  (e.isRunningAgent
+                                      ? t.cmuxAccent
+                                      : mutedColor),
                             )
                         else if (status != null)
                           _status(
