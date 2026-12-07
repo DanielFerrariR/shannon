@@ -52,6 +52,11 @@ a new ADR.
 
 ## Releases
 
+Push to `origin main` right after each commit, without being asked: a push
+only runs the checks, and nothing ships without a version bump. This
+overrides the global "never push unless I ask" for this repo; releasing
+(bumping the version) still waits for the user.
+
 A release is a bump of `version:` in `app/pubspec.yaml` (`1.0.24+24`, the
 build number always up) plus its notes in `docs/release-notes/{version}.txt`
 (ADR-0010). Every push to `main` runs the checks; one with an untagged
