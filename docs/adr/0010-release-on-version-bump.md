@@ -1,6 +1,6 @@
 # ADR-0010: A release is a version bump in pubspec
 
-- **Status:** Accepted
+- **Status:** Accepted; the app bundle part is superseded by ADR-0013
 - **Date:** 2026-12-07
 
 ## Context

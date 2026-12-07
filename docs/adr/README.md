@@ -34,5 +34,7 @@ bug fixes and refactors that don't change one of these.
 | [0007](0007-material-ui-with-legacy-bridge.md) | `material_ui`, with one bridge for the Markdown package | Accepted |
 | [0008](0008-ios-notifications-without-push.md) | iOS notifications without push | Accepted |
 | [0009](0009-ios-releases-from-xcode.md) | iOS releases are archived in Xcode by hand | Accepted |
-| [0010](0010-release-on-version-bump.md) | A release is a version bump in pubspec | Accepted |
+| [0010](0010-release-on-version-bump.md) | A release is a version bump in pubspec | Accepted; bundle part superseded by 0013 |
 | [0011](0011-phone-picks-light-or-dark.md) | The phone may show cmux's light or dark theme | Accepted |
+| [0012](0012-mock-mac-for-dev-and-store-images.md) | A mock Mac for dev and the store images | Accepted |
+| [0013](0013-play-bundle-built-locally.md) | The Play bundle is built locally | Accepted |

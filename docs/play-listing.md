@@ -50,7 +50,7 @@ Source text for the Play Console store listing and its app-content forms. Edit i
 **Contact email:** apps@getliquify.com (shown publicly)
 **Privacy policy:** https://github.com/DanielFerrariR/shannon/blob/main/PRIVACY.md
 
-**Graphics:** icon 512×512 (from `docs/logo.png`), feature graphic 1024×500 (to make), phone screenshots from `docs/screenshots/` (chat, question, terminal, readme, browser, notification).
+**Graphics:** icon 512×512 (from `docs/logo.png`), feature graphic `docs/feature-graphic.png` (1024×500), 8 phone screenshots at 1344×2992. Both come from the mock Mac (ADR-0012): `pnpm store:screenshots`, then `pnpm store:push`.
 
 ## Release notes
 

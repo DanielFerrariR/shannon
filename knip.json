@@ -1,0 +1,33 @@
+{
+  "$schema": "https://unpkg.com/knip@latest/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": [
+        "scripts/*.mjs"
+      ],
+      "project": [
+        "scripts/**/*.mjs",
+        "mock/**/*.mjs",
+        "store/**/*.mjs"
+      ]
+    },
+    "bridge": {
+      "entry": [
+        "cmux-bridge.mjs",
+        "*.test.mjs"
+      ],
+      "project": [
+        "*.mjs"
+      ]
+    }
+  },
+  "ignoreWorkspaces": [
+    "app"
+  ],
+  "ignoreBinaries": [
+    "adb",
+    "flutter",
+    "sips",
+    "asc"
+  ]
+}

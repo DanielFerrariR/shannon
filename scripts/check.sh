@@ -13,6 +13,10 @@ cd "$root"
 cd "$root/bridge"
 pnpm -s check
 
+echo "== knip (unused files, exports and dependencies in the JS)"
+cd "$root"
+pnpm -s knip
+
 echo "== Release notes"
 node "$root/scripts/check-release-notes.mjs"
 

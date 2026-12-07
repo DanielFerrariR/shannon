@@ -38,7 +38,7 @@ function isWebUrl(url) {
   }
 }
 
-export function chromePath() {
+function chromePath() {
   return CHROME_PATHS.find((p) => fs.existsSync(p)) ?? null;
 }
 

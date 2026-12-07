@@ -21,6 +21,10 @@ step. What's new per version is in [`release-notes/`](release-notes/).
 **Support URL:** https://github.com/DanielFerrariR/shannon
 **Copyright:** 2026 Daniel Ferrari
 
+**Screenshots:** 8 for the 6.9" iPhone (1320×2868), made from the mock Mac
+(ADR-0012) with `pnpm store:screenshots` and uploaded with `pnpm store:push`.
+No preview video.
+
 ## Description (4000 max)
 
 > Shannon puts the cmux on your Mac in your pocket. Follow Claude Code's conversations as a native chat, answer its questions with a tap, and drive your terminals, markdown and browser tabs from your iPhone.

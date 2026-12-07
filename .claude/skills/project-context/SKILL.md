@@ -94,8 +94,20 @@ A terminal is never resized from the phone: it is re-wrapped on the phone
   `docs/app-store-listing.md`: store text; `docs/release-notes/`: what's new
   per store version.
   `PRIVACY.md`: what data goes where.
-- `.github/workflows/release.yml`: checks, APK release, Play bundle. Releases
-  when `app/pubspec.yaml`'s version is new (ADR-0010). iOS is archived in
+- `.github/workflows/release.yml`: checks and the APK release, when
+  `app/pubspec.yaml`'s version is new (ADR-0010). The Play bundle is built
+  locally: `scripts/release-android.mjs` (ADR-0013).
+- `mock/`: the mock Mac (ADR-0012): `fake-cmux.mjs` (a fake cmux socket),
+  `world.mjs` (invented workspaces, screens, sessions; a temporary home),
+  `transcripts.mjs`, `grid.mjs` (render grids from tagged text), `home/`
+  (fixture files and themes), `serve.mjs` (socket plus the real bridge on
+  127.0.0.1:7801; `--web` serves `app/build/web` with the API proxied).
+  The app pairs with it through dart-defines in `app/env.dev.json`
+  (`BridgeConnection.dev`).
+- `store/`: store and README images from the mock: `scenes.mjs`,
+  `devices.mjs`, `capture.mjs` (Playwright), `compose.mjs` (frames,
+  headlines, banner, feature graphic). `scripts/store-push.mjs` uploads them
+  (Play API via `scripts/lib/play.mjs`, App Store via `asc`). iOS is archived in
   Xcode by hand after `scripts/sync-ios-version.sh` (ADR-0009).
 - Homebrew formula: `DanielFerrariR/homebrew-tap`, `Formula/shannon-bridge.rb`.
 

@@ -16,7 +16,7 @@ import { execFileSync } from 'node:child_process';
 const HOME = os.homedir();
 const CLAUDE_DIR = path.join(HOME, '.claude');
 
-export const UPLOADS_DIR = process.env.SHANNON_UPLOADS_DIR || path.join(HOME, '.local', 'share', 'shannon', 'uploads');
+const UPLOADS_DIR = process.env.SHANNON_UPLOADS_DIR || path.join(HOME, '.local', 'share', 'shannon', 'uploads');
 export const UPLOAD_LIMIT = 25 * 1024 * 1024;
 const UPLOAD_KEEP_DAYS = 30;
 const MAX_FILES = 20000;
@@ -26,7 +26,7 @@ const MAX_FILES = 20000;
 // ---------------------------------------------------------------------------
 
 /** Claude Code's own commands, which aren't files on disk. */
-export const BUILTIN_COMMANDS = [
+const BUILTIN_COMMANDS = [
   ['add-dir', 'Add another working directory'],
   ['agents', 'Manage subagents'],
   ['clear', 'Clear the conversation and start fresh'],

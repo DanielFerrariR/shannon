@@ -13,7 +13,8 @@ why (lasting decisions), see `docs/adr/`.
 - `scripts/check.sh` runs everything CI runs: bridge syntax, Python and node
   tests, oxlint; app format, `flutter analyze` (strict, infos fail),
   `shannon_lints`, `dependency_validator`, `undead` (dead code),
-  `flutter test`; the lints package's tests.
+  `flutter test`; the lints package's tests; knip on the JS (bridge,
+  `mock/`, `store/`, `scripts/`).
 - Size limits (Dart and the bridge): files 800 lines, functions 120, Flutter
   `build` 150. Split by feature rather than raising them.
 - Scoped: `cd app && flutter analyze && flutter test test/<file>`;
@@ -60,18 +61,29 @@ overrides the global "never push unless I ask" for this repo; releasing
 A release is a bump of `version:` in `app/pubspec.yaml` (`1.0.24+24`, the
 build number always up) plus its notes in `docs/release-notes/{version}.txt`
 (ADR-0010). Every push to `main` runs the checks; one with an untagged
-version also builds a signed APK (GitHub release) and an app bundle
-(workflow artifact, uploaded to Play by hand). iOS builds are archived in
+version also builds a signed APK (GitHub release). The Play bundle is built
+locally with `pnpm release:android` into `dist/aab/` and uploaded by hand
+(ADR-0013). iOS builds are archived in
 Xcode and uploaded by hand, after `scripts/sync-ios-version.sh` (ADR-0009).
 A release that changes `bridge/` also needs the tap formula bumped to the
 new tag.
 
+Store images come from the mock Mac (ADR-0012): `pnpm store:screenshots`
+writes them to `store/out/`, `pnpm store:readme` the README banner, feature
+graphic and screenshots in `docs/`. `pnpm store:push:dry-run` checks them;
+`pnpm store:push` uploads to both stores, only when the user asks.
+
 ## Testing on a device
 
-Use an emulator, not the user's phone, and never type into, resize or focus
-the user's own cmux terminals: create a scratch workspace
-(`cmux new-workspace --focus false`) and close it afterwards. For the app,
-run a test bridge from the repo on `127.0.0.1:7801` with
+Use an emulator, not the user's phone. For most app work, run the mock Mac
+(ADR-0012): `pnpm mock`, then `pnpm dev` (Android emulator, with
+`adb reverse`, or iOS Simulator), or `pnpm dev:web` in Chrome. The app
+starts paired with invented workspaces; nothing touches cmux.
+
+For real terminal behaviour, never type into, resize or focus the user's
+own cmux terminals: create a scratch workspace
+(`cmux new-workspace --focus false`) and close it afterwards, and run a
+test bridge from the repo on `127.0.0.1:7801` with
 `--allow-non-tailnet` and a throwaway `CMUX_BRIDGE_TOKEN`, forwarded with
 `adb reverse tcp:7801 tcp:7801`. Never use the user's real bridge token.
 

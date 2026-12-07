@@ -113,6 +113,12 @@ jobs:
         working-directory: bridge
         run: pnpm -s check
 
+      # Unused files, exports and dependencies in the bridge, mock, store
+      # and scripts (knip.json).
+      - name: knip
+        working-directory: .
+        run: pnpm -s knip
+
       # Each version has its store notes, within Play's 500 characters.
       - name: Check the release notes
         working-directory: .

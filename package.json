@@ -18,9 +18,11 @@
     "store:readme": "node store/compose.mjs --readme",
     "store:push": "node scripts/store-push.mjs",
     "store:push:dry-run": "node scripts/store-push.mjs --dry-run",
-    "release:android": "node scripts/release-android.mjs"
+    "release:android": "node scripts/release-android.mjs",
+    "knip": "knip"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.2"
+    "@playwright/test": "^1.65.2",
+    "knip": "^6.53.0"
   }
 }

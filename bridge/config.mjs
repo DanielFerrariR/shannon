@@ -8,10 +8,10 @@ import os from 'node:os';
 import path from 'node:path';
 
 const HOME = os.homedir();
-export const CONFIG_DIR = process.env.CMUX_BRIDGE_CONFIG_DIR || path.join(HOME, '.config', 'cmux-bridge');
-export const STATE_DIR = path.join(HOME, '.local', 'state', 'cmux');
+const CONFIG_DIR = process.env.CMUX_BRIDGE_CONFIG_DIR || path.join(HOME, '.config', 'cmux-bridge');
+const STATE_DIR = path.join(HOME, '.local', 'state', 'cmux');
 
-export function readTrimmed(file) {
+function readTrimmed(file) {
   try {
     const v = fs.readFileSync(file, 'utf8').trim();
     return v || null;
