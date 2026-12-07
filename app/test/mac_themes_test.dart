@@ -76,17 +76,19 @@ void main() {
     expect(out.styles[2]!.background, const Color(0xFF123456));
   });
 
-  test('the hint says what each choice shows', () {
+  test('the hint says what each choice follows', () {
     final m = MacThemes.fromJson(_json)!;
+    expect(
+      themeChoiceHint(ThemeChoice.mac, m),
+      'Light or dark as the Mac, in your cmux theme.',
+    );
+    expect(
+      themeChoiceHint(ThemeChoice.dark, m),
+      'Always your cmux dark theme.',
+    );
     expect(
       themeChoiceHint(ThemeChoice.light, null),
       contains('update the bridge'),
-    );
-    expect(themeChoiceHint(ThemeChoice.mac, m), startsWith('Follows the Mac'));
-    expect(themeChoiceHint(ThemeChoice.dark, m), "Always dark: cmux's Night.");
-    expect(
-      themeChoiceHint(ThemeChoice.system, m),
-      "Follows the phone: cmux's Day when light, Night when dark.",
     );
     expect(
       themeChoiceHint(ThemeChoice.mac, null, unset: true),
@@ -94,8 +96,9 @@ void main() {
     );
     final same = MacThemes.fromJson({..._json, 'dark': _json['light']})!;
     expect(
-      themeChoiceHint(ThemeChoice.light, same),
-      contains('cmux themes set --light'),
+      themeChoiceHint(ThemeChoice.mac, same),
+      isNot(contains('one theme')),
     );
+    expect(themeChoiceHint(ThemeChoice.light, same), contains('one theme'));
   });
 }

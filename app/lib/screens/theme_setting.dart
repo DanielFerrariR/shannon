@@ -9,26 +9,23 @@ String themeChoiceHint(
   MacThemes? themes, {
   bool unset = false,
 }) {
-  const mac = 'Follows the Mac: cmux\'s colors, light or dark as the Mac is.';
-  if (themes == null && unset) {
-    return '$mac To pick light or dark here, set both in cmux on the Mac: '
-        'cmux themes set --light "Catppuccin Latte" --dark "Catppuccin Mocha"';
-  }
-  if (themes == null) {
-    return '$mac To pick light or dark here, update the bridge on your Mac.';
-  }
-  if (choice == ThemeChoice.mac) return mac;
-  if (themes.same) {
-    return 'cmux uses ${themes.lightName} for both light and dark. To set a '
-        'light one, run on the Mac: cmux themes set --light "Catppuccin Latte"';
-  }
-  return switch (choice) {
-    ThemeChoice.light => 'Always light: cmux\'s ${themes.lightName}.',
-    ThemeChoice.dark => 'Always dark: cmux\'s ${themes.darkName}.',
-    _ =>
-      'Follows the phone: cmux\'s ${themes.lightName} when light, '
-          '${themes.darkName} when dark.',
+  final follows = switch (themes == null ? ThemeChoice.mac : choice) {
+    ThemeChoice.mac => 'Light or dark as the Mac, in your cmux theme.',
+    ThemeChoice.system => 'Light or dark as this phone, in your cmux theme.',
+    ThemeChoice.light => 'Always your cmux light theme.',
+    ThemeChoice.dark => 'Always your cmux dark theme.',
   };
+  if (themes == null) {
+    return unset
+        ? '$follows To choose here, set cmux\'s light and dark themes: '
+              'cmux themes set --light … --dark …'
+        : '$follows To choose here, update the bridge on your Mac.';
+  }
+  if (themes.same && choice != ThemeChoice.mac) {
+    return '$follows cmux uses one theme for both; set a light one with '
+        'cmux themes set --light …';
+  }
+  return follows;
 }
 
 /// Settings > Theme: the Mac's live theme, or cmux's light or dark one.
