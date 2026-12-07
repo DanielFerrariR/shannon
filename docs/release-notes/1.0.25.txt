@@ -1,0 +1,7 @@
+<en-US>
+• Tabs look like cmux's: flat, the selected one marked in your Mac's accent, with an x to close it.
+• New terminal and browser buttons sit at the end of the tab bar. Tap the selected tab for its menu, now with Close other tabs and Move to new workspace.
+• Scrolled up in a chat, a bar at the top shows the prompt you're reading under; tap it to jump there.
+• Workspaces keep their last message after you read it.
+• Keys and quick replies are easier to tap.
+</en-US>
