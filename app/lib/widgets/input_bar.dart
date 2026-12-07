@@ -12,6 +12,7 @@ import 'command_palette.dart';
 import 'composer.dart';
 import 'composer_card.dart';
 import 'extra_keys.dart';
+import 'floating_snack.dart';
 
 const _listFresh = Duration(seconds: 30);
 
@@ -387,8 +388,9 @@ class _InputBarState extends State<InputBar> with WidgetsBindingObserver {
 
   void _snack(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), margin: snackMarginAbove(context)),
+    );
   }
 
   AppState get _app => AppStateScope.read(context);
@@ -404,6 +406,7 @@ class _InputBarState extends State<InputBar> with WidgetsBindingObserver {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
+            margin: snackMarginAbove(context),
             content: Text(failed == null ? '$e' : '$failed: $e'),
             duration: const Duration(seconds: 3),
           ),
@@ -535,6 +538,7 @@ class _InputBarState extends State<InputBar> with WidgetsBindingObserver {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          margin: snackMarginAbove(context),
           content: Text('Text sent, but Enter failed: $e'),
           duration: const Duration(seconds: 8),
           action: SnackBarAction(

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models/models.dart';
+import 'widgets/floating_snack.dart';
 
 const kMonoFont = 'JetBrainsMono';
 
@@ -325,10 +326,20 @@ class ThemeController extends ChangeNotifier with WidgetsBindingObserver {
         ),
         hintStyle: TextStyle(color: muted),
       ),
+      // A floating card in the opposite shade, so it stands out from the
+      // bars around it (see widgets/floating_snack.dart).
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: surfaceHigh,
-        contentTextStyle: TextStyle(color: fg),
-        actionTextColor: accent,
+        behavior: SnackBarBehavior.floating,
+        insetPadding: kSnackMargin,
+        backgroundColor: fg,
+        contentTextStyle: TextStyle(
+          color: bg,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
+        actionTextColor: bg,
+        closeIconColor: bg,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: surface,
