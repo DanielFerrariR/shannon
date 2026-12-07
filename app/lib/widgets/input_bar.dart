@@ -15,8 +15,14 @@ import 'extra_keys.dart';
 
 const _listFresh = Duration(seconds: 30);
 
-/// The round buttons, the clip and a one-line field share this height.
+/// The round buttons' tap area; the clip and a one-line field share this
+/// height.
 const _buttonSize = 40.0;
+
+/// The circle drawn inside each [_buttonSize] tap area, like Liquify's
+/// composer chips (a 2dp clear ring), so the buttons don't look heavy next
+/// to the text.
+const _chipSize = 36.0;
 const _fieldFont = 14.0;
 const _fieldLine = 1.4;
 
@@ -700,34 +706,44 @@ class _InputBarState extends State<InputBar> with WidgetsBindingObserver {
     bool enabled = true,
   }) {
     filled = filled && enabled;
+    final tap = busy || !enabled ? null : onTap;
+    // The whole slot takes the tap, ring included.
     return Tooltip(
       message: tooltip,
-      child: Material(
-        color: filled ? theme.accent : theme.inputChip,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: busy || !enabled ? null : onTap,
-          child: SizedBox(
-            width: _buttonSize,
-            height: _buttonSize,
-            child: Center(
-              child: busy
-                  ? SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: filled ? theme.bg : theme.accent,
-                      ),
-                    )
-                  : Icon(
-                      icon,
-                      size: 20,
-                      color: filled
-                          ? theme.bg
-                          : (enabled ? theme.fg : theme.muted),
-                    ),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: tap,
+        child: SizedBox.square(
+          dimension: _buttonSize,
+          child: Center(
+            child: Material(
+              color: filled ? theme.accent : theme.inputChip,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: tap,
+                child: SizedBox.square(
+                  dimension: _chipSize,
+                  child: Center(
+                    child: busy
+                        ? SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: filled ? theme.bg : theme.accent,
+                            ),
+                          )
+                        : Icon(
+                            icon,
+                            size: 20,
+                            color: filled
+                                ? theme.bg
+                                : (enabled ? theme.fg : theme.muted),
+                          ),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
