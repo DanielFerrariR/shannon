@@ -5,6 +5,7 @@ import '../app_state.dart';
 import '../models/models.dart';
 import '../theme.dart';
 import '../widgets/dialogs.dart';
+import '../widgets/tap_margin.dart';
 import 'settings_screen.dart';
 import 'sidebar_order.dart';
 import 'workspace_card.dart';
@@ -296,6 +297,18 @@ class _GroupHeader extends StatelessWidget {
         group.anchorId != null && group.anchorId == app.selectedWorkspaceId;
     final collapsed = app.groupCollapsed(group);
     var tapX = double.infinity;
+    // On the chevron it folds the group, elsewhere it opens the group's own
+    // workspace (or folds, when it has none).
+    void tap(double x) {
+      if (group.anchorId == null || x < _chevronWidth) {
+        app.toggleGroup(group);
+        return;
+      }
+      HapticFeedback.selectionClick();
+      app.selectWorkspace(group.anchorId!);
+      Navigator.pop(context);
+    }
+
     // Like cmux: a selected group header gets a quiet grey fill, not the
     // workspace highlight color.
     final color = t.fg;
@@ -305,26 +318,18 @@ class _GroupHeader extends StatelessWidget {
                   .where((n) => !n.isRead && n.workspaceId == group.anchorId)
                   .length ??
               0;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+    // The row is about 32 dp tall; the space around it takes taps too.
+    return TapMargin(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      onTapAt: (p) => tap(p.dx),
       child: Material(
         color: selected ? t.surfaceHigh : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
-        // One target, so a tap anywhere ripples across the whole row: on the
-        // chevron it folds the group, elsewhere it opens the group's own
-        // workspace (or folds, when it has none).
+        // One target, so a tap anywhere ripples across the whole row.
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
           onTapDown: (d) => tapX = d.localPosition.dx,
-          onTap: () {
-            if (group.anchorId == null || tapX < _chevronWidth) {
-              app.toggleGroup(group);
-              return;
-            }
-            HapticFeedback.selectionClick();
-            app.selectWorkspace(group.anchorId!);
-            Navigator.pop(context);
-          },
+          onTap: () => tap(tapX),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(0, 6, 10, 6),
             child: Row(

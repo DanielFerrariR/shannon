@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
+import 'tap_margin.dart';
 
 /// A key on the extra-keys bar. [key] is a `surface.send_key` name.
 class ExtraKey {
@@ -73,7 +74,7 @@ class ExtraKeysBar extends StatelessWidget {
       height: 42,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
         children: [
           for (final k in extraKeys)
             _keyButton(
@@ -147,8 +148,10 @@ class ExtraKeysBar extends StatelessWidget {
         ),
       ),
     );
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 3),
+    // Keys are drawn 32 dp tall; the gaps around them take taps too.
+    return TapMargin(
+      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
+      onTapAt: (_) => onTap(),
       child: tooltip == null ? child : Tooltip(message: tooltip, child: child),
     );
   }
@@ -190,12 +193,18 @@ class QuickReplies extends StatelessWidget {
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: [
+                // Chips are drawn about 28 dp tall; the bar around them takes
+                // taps too.
                 for (final r in replies)
-                  Padding(
+                  TapMargin(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 3,
                       vertical: 6,
                     ),
+                    onTapAt: (_) {
+                      HapticFeedback.selectionClick();
+                      r.$2();
+                    },
                     child: ActionChip(
                       label: Text(
                         r.$1,
