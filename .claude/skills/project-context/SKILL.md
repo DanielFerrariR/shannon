@@ -88,8 +88,9 @@ A terminal is never resized from the phone: it is re-wrapped on the phone
 **Elsewhere**
 
 - `packages/shannon_lints`: Shannon's own size and Material lints.
-- `docs/adr/`: why things are the way they are. `docs/play-listing.md`:
-  store text; `docs/release-notes/`: what's new per store version.
+- `docs/adr/`: why things are the way they are. `docs/play-listing.md` and
+  `docs/app-store-listing.md`: store text; `docs/release-notes/`: what's new
+  per store version.
   `PRIVACY.md`: what data goes where.
 - `.github/workflows/release.yml`: checks, APK release, Play bundle. Releases
   when `app/pubspec.yaml`'s version is new (ADR-0010). iOS is archived in

@@ -1,6 +1,6 @@
 # Google Play listing
 
-Source text for the Play Console store listing and its app-content forms. Edit it here first, then paste it into the console.
+Source text for the Play Console store listing and its app-content forms. Edit it here first, then paste it into the console. The [App Store listing](app-store-listing.md) is the same text adapted for iPhone: keep the two in step.
 
 ## Store listing
 
