@@ -13,6 +13,19 @@ const kMonoFont = 'JetBrainsMono';
 /// Claude's orange, used for the Claude mark on agent tabs as cmux does.
 const kClaudeOrange = Color(0xFFD97757);
 
+/// Icon buttons that sit together (toolbars, the tab bar): a 40 dp circle
+/// that is the whole tap target, rather than Material's 40 dp circle padded
+/// out to 48 dp. Put 4 dp between neighbours, so their ripples are 4 dp
+/// apart. The same convention as Liquify's compact icon buttons; not
+/// VisualDensity.compact, which squashes the ripple into an oval.
+final kCompactIconButton = IconButton.styleFrom(
+  shape: const CircleBorder(),
+  padding: EdgeInsets.zero,
+  minimumSize: const Size.square(40),
+  fixedSize: const Size.square(40),
+  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+);
+
 /// Shannon's own color for "Claude is asking you something": the logo's
 /// amber, the same on every theme (not cmux's Pane Flash color).
 const kAskColor = Color(0xFFF0965A);

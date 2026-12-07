@@ -6,6 +6,7 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../api/bridge_client.dart';
 import '../app_state.dart';
 import '../models/models.dart';
 import '../theme.dart';
@@ -310,6 +311,66 @@ class _BrowserTabState extends State<BrowserTab> with _ActivePolling {
     launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
+  /// Back, forward, reload, the page's title and URL, and open on phone.
+  Widget _toolbar(ThemeController t, BridgeClient client, String sid) =>
+      Container(
+        color: t.surface,
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Row(
+          children: [
+            IconButton(
+              icon: const Icon(Icons.arrow_back, size: 20),
+              style: kCompactIconButton,
+              onPressed: () => _act(() => client.browserNav(sid, 'back')),
+            ),
+            const SizedBox(width: 4),
+            IconButton(
+              icon: const Icon(Icons.arrow_forward, size: 20),
+              style: kCompactIconButton,
+              onPressed: () => _act(() => client.browserNav(sid, 'forward')),
+            ),
+            const SizedBox(width: 4),
+            IconButton(
+              icon: const Icon(Icons.refresh, size: 20),
+              style: kCompactIconButton,
+              onPressed: () => _act(() => client.browserNav(sid, 'reload')),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: GestureDetector(
+                onTap: _navigateDialog,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_title != null && _title!.isNotEmpty)
+                      Text(
+                        _title!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 13, color: t.fg),
+                      ),
+                    Text(
+                      _url ?? '…',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11, color: t.muted),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+            IconButton(
+              icon: const Icon(Icons.open_in_new, size: 20),
+              style: kCompactIconButton,
+              tooltip: 'Open on phone',
+              onPressed: _openOnPhone,
+            ),
+          ],
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final t = CmuxTheme.of(context);
@@ -317,55 +378,7 @@ class _BrowserTabState extends State<BrowserTab> with _ActivePolling {
     final sid = widget.surface.id;
     return Column(
       children: [
-        Container(
-          color: t.surface,
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Row(
-            children: [
-              IconButton(
-                icon: const Icon(Icons.arrow_back, size: 20),
-                onPressed: () => _act(() => client.browserNav(sid, 'back')),
-              ),
-              IconButton(
-                icon: const Icon(Icons.arrow_forward, size: 20),
-                onPressed: () => _act(() => client.browserNav(sid, 'forward')),
-              ),
-              IconButton(
-                icon: const Icon(Icons.refresh, size: 20),
-                onPressed: () => _act(() => client.browserNav(sid, 'reload')),
-              ),
-              Expanded(
-                child: GestureDetector(
-                  onTap: _navigateDialog,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (_title != null && _title!.isNotEmpty)
-                        Text(
-                          _title!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 13, color: t.fg),
-                        ),
-                      Text(
-                        _url ?? '…',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 11, color: t.muted),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.open_in_new, size: 20),
-                tooltip: 'Open on phone',
-                onPressed: _openOnPhone,
-              ),
-            ],
-          ),
-        ),
+        _toolbar(t, client, sid),
         Expanded(
           child: LayoutBuilder(
             builder: (context, c) {
@@ -441,14 +454,18 @@ class _BrowserTabState extends State<BrowserTab> with _ActivePolling {
                     onSubmitted: (_) => _sendType(),
                   ),
                 ),
+                const SizedBox(width: 4),
                 IconButton(
                   icon: const Icon(Icons.keyboard_return),
+                  style: kCompactIconButton,
                   tooltip: 'Enter',
                   onPressed: () =>
                       _act(() => client.browserPress(sid, 'Enter')),
                 ),
+                const SizedBox(width: 4),
                 IconButton(
                   icon: Icon(Icons.send, color: t.accent),
+                  style: kCompactIconButton,
                   onPressed: _sendType,
                 ),
               ],
@@ -565,6 +582,7 @@ class _SnapshotTabState extends State<SnapshotTab> {
               ),
               IconButton(
                 icon: const Icon(Icons.refresh, size: 20),
+                style: kCompactIconButton,
                 onPressed: _load,
               ),
             ],
