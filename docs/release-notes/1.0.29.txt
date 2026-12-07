@@ -1,0 +1,4 @@
+<en-US>
+• Theme: choose Mac, System, Light or Dark in Settings. Mac follows your Mac as before; System follows this phone; Light and Dark use cmux's light or dark theme.
+• Needs the updated bridge on your Mac: brew upgrade shannon-bridge
+</en-US>
