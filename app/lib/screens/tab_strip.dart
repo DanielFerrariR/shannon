@@ -106,6 +106,12 @@ class _TabStripState extends State<TabStrip> {
                   }
                 },
               ),
+              // Like the Mac's tab bar: new terminal, then new browser.
+              IconButton(
+                icon: Icon(Icons.public, size: 19, color: t.muted),
+                tooltip: 'New browser tab',
+                onPressed: () => newBrowserTab(context, ws),
+              ),
             ],
           ),
         ],
@@ -129,7 +135,9 @@ class _TabStripState extends State<TabStrip> {
     // macOS accent along its top edge and an x to close it.
     return InkWell(
       key: key,
-      onTap: () => app.selectSurface(s.id),
+      // The selected tab opens its menu (the Mac's right-click menu).
+      onTap: () =>
+          selected ? showTabActions(context, ws, s) : app.selectSurface(s.id),
       onLongPress: () => showTabActions(context, ws, s),
       child: Container(
         padding: EdgeInsets.only(left: 12, right: selected ? 2 : 12),
@@ -248,11 +256,16 @@ Future<void> showTabActions(
             title: const Text('Close tab'),
             onTap: () => Navigator.pop(c, 'close'),
           ),
-          const Divider(height: 8),
+          if (ws.surfaces.length > 1)
+            ListTile(
+              leading: const Icon(Icons.clear_all),
+              title: const Text('Close other tabs'),
+              onTap: () => Navigator.pop(c, 'close-others'),
+            ),
           ListTile(
-            leading: const Icon(Icons.public),
-            title: const Text('New browser tab'),
-            onTap: () => Navigator.pop(c, 'browser'),
+            leading: const Icon(Icons.open_in_new),
+            title: const Text('Move to new workspace'),
+            onTap: () => Navigator.pop(c, 'move'),
           ),
         ],
       ),
@@ -265,33 +278,57 @@ Future<void> showTabActions(
       if (name != null && name.isNotEmpty) {
         await app.client.renameSurface(s.id, name);
       }
-    } else if (action == 'browser') {
-      final v = await promptText(
+    } else if (action == 'close-others') {
+      final n = ws.surfaces.length - 1;
+      final ok = await confirm(
         context,
-        'New browser tab',
-        hint: 'URL, e.g. localhost:3000',
+        n == 1 ? 'Close the other tab?' : 'Close the other $n tabs?',
+        'This closes them on the Mac too, ending anything running in them.',
       );
-      if (v == null || v.isEmpty) return;
-      final url = v.contains('://')
-          ? v
-          : RegExp(r'^(localhost|127\.0\.0\.1)(:|/|$)').hasMatch(v)
-          ? 'http://$v'
-          : 'https://$v';
-      final id = await app.client.newBrowser(ws.id, url);
-      // Show it once the next state has it.
-      for (var i = 0; i < 10 && id != null; i++) {
-        await app.refresh(force: true);
-        if (app.selectedWorkspace?.surfaces.any((x) => x.id == id) ?? false) {
-          app.selectSurface(id);
-          break;
-        }
-        await Future<void>.delayed(const Duration(milliseconds: 300));
-      }
+      if (ok) await app.client.tabAction(s.id, 'close-others', force: true);
+    } else if (action == 'move') {
+      final r = await app.client.tabAction(s.id, 'move-to-new-workspace');
+      final id = r is Map ? r['created_workspace_id'] as String? : null;
+      await app.refresh(force: true);
+      // Follow the tab to its new workspace.
+      if (id != null) app.selectWorkspace(id);
       return;
     } else if (action == 'close') {
       await _confirmClose(context, app, s);
     }
     await app.refresh();
+  } catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+}
+
+/// Asks for a URL and opens it in a new browser tab, then shows it.
+Future<void> newBrowserTab(BuildContext context, WorkspaceInfo ws) async {
+  final app = AppStateScope.read(context);
+  final v = await promptText(
+    context,
+    'New browser tab',
+    hint: 'URL, e.g. localhost:3000',
+  );
+  if (v == null || v.isEmpty) return;
+  final url = v.contains('://')
+      ? v
+      : RegExp(r'^(localhost|127\.0\.0\.1)(:|/|$)').hasMatch(v)
+      ? 'http://$v'
+      : 'https://$v';
+  try {
+    final id = await app.client.newBrowser(ws.id, url);
+    // Show it once the next state has it.
+    for (var i = 0; i < 10 && id != null; i++) {
+      await app.refresh(force: true);
+      if (app.selectedWorkspace?.surfaces.any((x) => x.id == id) ?? false) {
+        app.selectSurface(id);
+        break;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    }
   } catch (e) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
@@ -322,19 +359,5 @@ Future<void> closeTab(BuildContext context, SurfaceInfo s) async {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
-  }
-}
-
-class TabMenu extends StatelessWidget {
-  const TabMenu({super.key, required this.workspace, required this.surface});
-  final WorkspaceInfo workspace;
-  final SurfaceInfo surface;
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      icon: const Icon(Icons.more_vert),
-      onPressed: () => showTabActions(context, workspace, surface),
-    );
   }
 }

@@ -104,10 +104,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
-        actions: [
-          if (ws != null && app.selectedSurface != null)
-            TabMenu(workspace: ws, surface: app.selectedSurface!),
-        ],
         bottom: ws == null
             ? null
             : PreferredSize(

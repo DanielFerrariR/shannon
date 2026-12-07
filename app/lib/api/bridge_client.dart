@@ -284,6 +284,19 @@ class BridgeClient {
   Future<dynamic> closeSurface(String surfaceId) =>
       rpc('surface.close', {'surface_id': surfaceId, 'force': true});
 
+  /// One of the Mac tab menu's actions (cmux's tab.action), such as
+  /// close-others or move-to-new-workspace. [force] closes tabs with a
+  /// running program too: only after the phone has asked.
+  Future<dynamic> tabAction(
+    String surfaceId,
+    String action, {
+    bool force = false,
+  }) => rpc('tab.action', {
+    'surface_id': surfaceId,
+    'action': action,
+    if (force) 'force': true,
+  });
+
   Future<dynamic> renameSurface(String surfaceId, String title) => rpc(
     'tab.action',
     {'surface_id': surfaceId, 'action': 'rename', 'title': title},
