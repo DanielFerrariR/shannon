@@ -31,7 +31,8 @@ bridge forwards are drawn in the Mac's current one.
 
 - Programs that pick exact RGB colors keep them. Claude Code does for some
   of its UI, so with Claude Code set to dark on the Mac a few of its colors
-  can be low contrast on a light phone theme. The setting says so.
+  can be low contrast on a light phone theme (mostly diff backgrounds in
+  the terminal view; the chat is drawn by the app).
 - If cmux uses one theme for both appearances, Light and Dark look the
   same; the setting suggests `cmux themes set --light`.
 - The phone never changes the Mac's theme. Rejected: having the phone set

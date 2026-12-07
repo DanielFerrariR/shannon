@@ -82,12 +82,12 @@ void main() {
       themeChoiceHint(ThemeChoice.light, null),
       contains('update the bridge'),
     );
-    expect(themeChoiceHint(ThemeChoice.mac, m), 'Same as the Mac, live.');
+    expect(themeChoiceHint(ThemeChoice.mac, m), startsWith('Follows the Mac'));
+    expect(themeChoiceHint(ThemeChoice.dark, m), "Always dark: cmux's Night.");
     expect(
-      themeChoiceHint(ThemeChoice.dark, m),
-      startsWith("cmux's dark theme, Night."),
+      themeChoiceHint(ThemeChoice.system, m),
+      "Follows the phone: cmux's Day when light, Night when dark.",
     );
-    expect(themeChoiceHint(ThemeChoice.system, m), startsWith('Day or Night'));
     final same = MacThemes.fromJson({..._json, 'dark': _json['light']})!;
     expect(
       themeChoiceHint(ThemeChoice.light, same),

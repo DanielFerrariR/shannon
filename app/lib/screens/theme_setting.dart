@@ -5,25 +5,22 @@ import '../theme.dart';
 
 /// What the theme choice shows, in words, for the setting's subtitle.
 String themeChoiceHint(ThemeChoice choice, MacThemes? themes) {
+  const mac = 'Follows the Mac: cmux\'s colors, light or dark as the Mac is.';
   if (themes == null) {
-    return 'Same as the Mac, live. To choose light or dark, update the '
-        'bridge on your Mac.';
+    return '$mac To pick light or dark here, update the bridge on your Mac.';
   }
-  if (choice == ThemeChoice.mac) return 'Same as the Mac, live.';
+  if (choice == ThemeChoice.mac) return mac;
   if (themes.same) {
-    return 'cmux uses ${themes.lightName} for both light and dark. Set a '
-        'light theme on the Mac, for example: '
-        'cmux themes set --light "Catppuccin Latte"';
+    return 'cmux uses ${themes.lightName} for both light and dark. To set a '
+        'light one, run on the Mac: cmux themes set --light "Catppuccin Latte"';
   }
-  final which = switch (choice) {
-    ThemeChoice.light => 'cmux\'s light theme, ${themes.lightName}.',
-    ThemeChoice.dark => 'cmux\'s dark theme, ${themes.darkName}.',
+  return switch (choice) {
+    ThemeChoice.light => 'Always light: cmux\'s ${themes.lightName}.',
+    ThemeChoice.dark => 'Always dark: cmux\'s ${themes.darkName}.',
     _ =>
-      '${themes.lightName} or ${themes.darkName}, following the phone\'s '
-          'appearance.',
+      'Follows the phone: cmux\'s ${themes.lightName} when light, '
+          '${themes.darkName} when dark.',
   };
-  return '$which Some of Claude Code\'s own colors follow its setting on '
-      'the Mac.';
 }
 
 /// Settings > Theme: the Mac's live theme, or cmux's light or dark one.
