@@ -10,6 +10,7 @@ import '../services/notify_service.dart';
 import '../services/platform.dart';
 import '../theme.dart';
 import 'bridge_help_screen.dart';
+import 'theme_setting.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -116,37 +117,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onTap: NotifyService.requestBatteryExemption,
             ),
           const Divider(),
-          ListTile(
-            leading: const Icon(Icons.palette_outlined),
-            title: const Text('Theme'),
-            subtitle: const Text(
-              'Follows the theme of the connected cmux, live.',
-            ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final c in [
-                  t.bg,
-                  t.termFg,
-                  t.highlight,
-                  t.red,
-                  t.green,
-                  t.yellow,
-                  t.blue,
-                ])
-                  Container(
-                    width: 14,
-                    height: 14,
-                    margin: const EdgeInsets.only(left: 3),
-                    decoration: BoxDecoration(
-                      color: c,
-                      border: Border.all(color: t.divider),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-              ],
-            ),
-          ),
+          const ThemeSetting(),
           const Divider(),
           ListTile(
             leading: Icon(Icons.logout, color: t.danger),

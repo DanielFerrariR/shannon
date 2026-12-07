@@ -35,3 +35,4 @@ bug fixes and refactors that don't change one of these.
 | [0008](0008-ios-notifications-without-push.md) | iOS notifications without push | Accepted |
 | [0009](0009-ios-releases-from-xcode.md) | iOS releases are archived in Xcode by hand | Accepted |
 | [0010](0010-release-on-version-bump.md) | A release is a version bump in pubspec | Accepted |
+| [0011](0011-phone-picks-light-or-dark.md) | The phone may show cmux's light or dark theme | Accepted |

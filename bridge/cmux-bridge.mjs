@@ -22,6 +22,7 @@ import crypto from 'node:crypto';
 import { PhoneBrowser } from './phone-browser.mjs';
 import * as composer from './composer.mjs';
 import { readAppearance } from './appearance.mjs';
+import { readMacThemes } from './themes.mjs';
 import { SocketConnection, SocketPool } from './cmux-socket.mjs';
 import * as socket from './cmux-socket.mjs';
 import * as transcript from './transcript.mjs';
@@ -489,6 +490,7 @@ async function readState() {
     notifications: notifications.notifications || [],
     theme: theme?.theme ?? null,
     appearance: readAppearance(),
+    mac_themes: readMacThemes(),
   };
 }
 

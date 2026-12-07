@@ -59,6 +59,12 @@ function freePort() {
 
 before(async () => {
   await startFakeCmux();
+  // cmux's light and dark themes, by name, as `cmux themes set` writes them.
+  const themes = path.join(dir, '.config/ghostty/themes');
+  fs.mkdirSync(themes, { recursive: true });
+  fs.writeFileSync(path.join(themes, 'Day'), 'background = #ffffff\nforeground = #111111\n');
+  fs.writeFileSync(path.join(themes, 'Night'), 'background = #000000\nforeground = #eeeeee\n');
+  fs.writeFileSync(path.join(dir, '.config/ghostty/config'), 'theme = light:Day,dark:../../Night\n');
   const port = await freePort();
   base = `http://127.0.0.1:${port}`;
   bridge = spawn(
@@ -146,6 +152,18 @@ test('serves the home screen state from cmux', async () => {
   assert.deepEqual(result.statuses['WS-1'], [
     { key: 'claude-code', value: 'Running', icon: 'bolt', color: '#4C8DFF', work: 'running', priority: 5 },
   ]);
+  // A theme name that is a path is refused, so no themes rather than a file
+  // outside the theme folders.
+  assert.equal(result.mac_themes, null);
+});
+
+test('serves cmux\'s light and dark themes', async () => {
+  fs.writeFileSync(path.join(dir, '.config/ghostty/config'), 'theme = light:Day,dark:Night\n');
+  await new Promise((r) => setTimeout(r, 5100)); // past the 5 s cache
+  const { result } = await (await call('/state')).json();
+  assert.equal(result.mac_themes.light.name, 'Day');
+  assert.equal(result.mac_themes.light.theme.background, '#FFFFFF');
+  assert.equal(result.mac_themes.dark.theme.foreground, '#EEEEEE');
 });
 
 test('serves only images from the uploads folder', async () => {

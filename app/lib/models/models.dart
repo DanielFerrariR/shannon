@@ -1,6 +1,10 @@
 import 'dart:math' show max, min;
 import 'dart:ui' show Color;
 
+import 'mac_themes.dart';
+
+export 'mac_themes.dart';
+
 Color? parseHexColor(Object? v) {
   if (v is! String) return null;
   var s = v.trim();
@@ -78,6 +82,19 @@ class TerminalTheme {
   /// Signature used to detect theme changes.
   String get signature =>
       '${background.toARGB32()}-${foreground.toARGB32()}-${cursor.toARGB32()}-${palette.take(16).map((c) => c.toARGB32()).join(",")}';
+
+  Map<String, dynamic> toJson() => {
+    'background': _hex(background),
+    'foreground': _hex(foreground),
+    'cursor': _hex(cursor),
+    'cursorText': _hex(cursorText),
+    'palette': palette.map(_hex).toList(),
+    if (selectionBackground != null)
+      'selectionBackground': _hex(selectionBackground!),
+  };
+
+  static String _hex(Color c) =>
+      '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
 }
 
 /// A tab (surface) inside a workspace.
@@ -436,6 +453,7 @@ class CmuxState {
     required this.notifications,
     this.theme,
     this.appearance = const SidebarAppearance(),
+    this.macThemes,
     this.groups = const [],
   });
   final List<WorkspaceGroup> groups;
@@ -451,6 +469,9 @@ class CmuxState {
   final List<CmuxNotification> notifications;
   final TerminalTheme? theme;
   final SidebarAppearance appearance;
+
+  /// cmux's light and dark themes; null from a bridge older than 1.0.29.
+  final MacThemes? macThemes;
 
   factory CmuxState.fromJson(Map<String, dynamic> j) {
     final wsList = _maps((j['workspaces'] as Map?)?['workspaces']);
@@ -480,6 +501,7 @@ class CmuxState {
           .toList(),
       theme: TerminalTheme.fromJson(j['theme']),
       appearance: SidebarAppearance.fromJson(j['appearance']),
+      macThemes: MacThemes.fromJson(j['mac_themes']),
       groups: [
         for (final g in _maps((j['workspaces'] as Map?)?['groups']))
           ?WorkspaceGroup.fromJson(g),
@@ -514,11 +536,20 @@ class CellStyle {
     this.strikethrough = false,
     this.inverse = false,
     this.invisible = false,
+    this.foregroundIsDefault = false,
+    this.foregroundPalette,
+    this.backgroundPalette,
   });
 
   final Color? foreground;
   final Color? background;
   final bool backgroundIsDefault;
+
+  /// Where the Mac took the colors from, so the phone can show the cell in
+  /// another theme: the theme's own color, or a palette entry (else RGB).
+  final bool foregroundIsDefault;
+  final int? foregroundPalette;
+  final int? backgroundPalette;
   final bool bold, italic, faint, underline, strikethrough, inverse, invisible;
 
   factory CellStyle.fromJson(Map<String, dynamic> j) => CellStyle(
@@ -535,6 +566,13 @@ class CellStyle {
     strikethrough: _bool(j['strikethrough']),
     inverse: _bool(j['inverse']),
     invisible: _bool(j['invisible']),
+    foregroundIsDefault: j['foreground_source'] == 'default',
+    foregroundPalette: j['foreground_source'] == 'palette'
+        ? (j['foreground_palette_index'] as num?)?.toInt()
+        : null,
+    backgroundPalette: j['background_source'] == 'palette'
+        ? (j['background_palette_index'] as num?)?.toInt()
+        : null,
   );
 }
 

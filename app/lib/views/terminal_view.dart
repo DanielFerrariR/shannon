@@ -58,6 +58,21 @@ class _TerminalTabState extends State<TerminalTab>
 
   RenderGrid? _grid;
   String _gridSig = '';
+  (RenderGrid, TerminalTheme, RenderGrid)? _recolored;
+
+  /// [_grid] in the theme the app shows, which may not be the Mac's.
+  RenderGrid? get _shown {
+    final grid = _grid, theme = _app.theme.chosen;
+    if (grid == null || theme == null) return grid;
+    final memo = _recolored;
+    if (memo != null && identical(memo.$1, grid) && identical(memo.$2, theme)) {
+      return memo.$3;
+    }
+    final out = recolorGrid(grid, theme);
+    _recolored = (grid, theme, out);
+    return out;
+  }
+
   String? _error;
   Timer? _timer;
   bool _inflight = false;
@@ -345,7 +360,7 @@ class _TerminalTabState extends State<TerminalTab>
     final theme = CmuxTheme.of(context);
     final app = AppStateScope.of(context);
     final agent = app.selectedWorkspace?.agentFor(widget.surface.id);
-    final bg = _grid?.background ?? theme.bg;
+    final bg = _shown?.background ?? theme.bg;
     final showChat =
         app.agentConversations && _hasTranscript && _messages != null;
     // An agent tab whose conversation we haven't checked yet: wait for it
@@ -477,7 +492,7 @@ class _TerminalTabState extends State<TerminalTab>
       max(20, (size.width / measureCell(_fontSize).width).floor());
 
   Widget _buildChat(ThemeController theme, Size size) {
-    final grid = _grid;
+    final grid = _shown;
     return Column(
       children: [
         if (_agents.isNotEmpty || _viewing != null) _agentBar(theme),
@@ -580,7 +595,7 @@ class _TerminalTabState extends State<TerminalTab>
   /// The numbered options of the question Claude is showing, read from the
   /// screen; null when not asking or none can be read.
   int? _menuOptions() {
-    final grid = _grid;
+    final grid = _shown;
     if (grid == null || !claudeIsAsking(_inputState)) return null;
     final theme = CmuxTheme.of(context);
     return menuOptionCount(
@@ -646,7 +661,7 @@ class _TerminalTabState extends State<TerminalTab>
   }
 
   Widget _buildGrid(ThemeController theme, Size size) {
-    final grid = _grid;
+    final grid = _shown;
     if (grid == null) {
       return Center(
         child: _error == null

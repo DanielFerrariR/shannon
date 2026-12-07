@@ -32,20 +32,63 @@ const kAskColor = Color(0xFFF0965A);
 
 const kMonoFallback = ['NotoSansSymbols2', 'NotoSansSymbols'];
 
+/// Which terminal theme the app shows.
+enum ThemeChoice {
+  /// Whatever the Mac shows now, live.
+  mac,
+
+  /// cmux's light or dark theme, following the phone's appearance.
+  system,
+
+  /// cmux's light theme.
+  light,
+
+  /// cmux's dark theme.
+  dark,
+}
+
 /// Holds the live cmux theme and turns it into the app's ThemeData.
 ///
 /// Every terminal replay and every bridge `theme` event feeds [update]; when the
 /// colors differ from what we show, the whole app re-themes. The last theme is
 /// cached so the app opens in your colors before it connects.
-class ThemeController extends ChangeNotifier {
+class ThemeController extends ChangeNotifier with WidgetsBindingObserver {
   TerminalTheme _theme = TerminalTheme.fallback;
   String _signature = '';
   Map<String, dynamic>? _rawJson;
 
-  TerminalTheme get terminal => _theme;
+  ThemeChoice _choice = ThemeChoice.mac;
+  MacThemes? _macThemes;
+
+  ThemeChoice get choice => _choice;
+
+  /// cmux's light and dark themes; null until a bridge that sends them.
+  MacThemes? get macThemes => _macThemes;
+
+  /// The theme shown instead of the Mac's live one, or null to show that.
+  TerminalTheme? get chosen {
+    final m = _macThemes;
+    if (m == null) return null;
+    final dark = switch (_choice) {
+      ThemeChoice.mac => null,
+      ThemeChoice.light => false,
+      ThemeChoice.dark => true,
+      ThemeChoice.system =>
+        WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+            Brightness.dark,
+    };
+    if (dark == null) return null;
+    final t = dark ? m.dark : m.light;
+    return t.signature == _signature ? null : t;
+  }
+
+  /// The terminal theme the app is drawn in.
+  TerminalTheme get terminal => chosen ?? _theme;
 
   static const _prefsKey = 'cached_theme_v1';
   static const _appearanceKey = 'cached_appearance_v1';
+  static const _choiceKey = 'theme_choice';
+  static const _macThemesKey = 'cached_mac_themes_v1';
 
   SidebarAppearance _appearance = const SidebarAppearance();
 
@@ -59,8 +102,46 @@ class ThemeController extends ChangeNotifier {
     );
   }
 
-  Future<void> loadCached() async {
+  /// Keeps cmux's light and dark themes (from /state). A bridge that doesn't
+  /// send them leaves the last ones known.
+  void setMacThemes(MacThemes? m) {
+    if (m == null) return;
+    final json = jsonEncode(m.toJson());
+    if (_macThemes != null && json == jsonEncode(_macThemes!.toJson())) {
+      return;
+    }
+    _macThemes = m;
+    notifyListeners();
+    SharedPreferences.getInstance().then(
+      (p) => p.setString(_macThemesKey, json),
+    );
+  }
+
+  Future<void> setChoice(ThemeChoice c) async {
+    if (c == _choice) return;
+    _choice = c;
+    notifyListeners();
     final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_choiceKey, c.name);
+  }
+
+  @override
+  void didChangePlatformBrightness() {
+    if (_choice == ThemeChoice.system) notifyListeners();
+  }
+
+  Future<void> loadCached() async {
+    WidgetsBinding.instance.addObserver(this);
+    final prefs = await SharedPreferences.getInstance();
+    _choice =
+        ThemeChoice.values.asNameMap()[prefs.getString(_choiceKey)] ??
+        ThemeChoice.mac;
+    final rawMac = prefs.getString(_macThemesKey);
+    if (rawMac != null) {
+      try {
+        _macThemes = MacThemes.fromJson(jsonDecode(rawMac));
+      } catch (_) {}
+    }
     final rawAppearance = prefs.getString(_appearanceKey);
     if (rawAppearance != null) {
       try {
@@ -94,21 +175,10 @@ class ThemeController extends ChangeNotifier {
   }
 
   Future<void> _persist() async {
-    final json =
-        _rawJson ??
-        {
-          'background': _hex(_theme.background),
-          'foreground': _hex(_theme.foreground),
-          'cursor': _hex(_theme.cursor),
-          'cursorText': _hex(_theme.cursorText),
-          'palette': _theme.palette.map(_hex).toList(),
-        };
+    final json = _rawJson ?? _theme.toJson();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_prefsKey, jsonEncode(json));
   }
-
-  static String _hex(Color c) =>
-      '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
 
   // Derived UI colors -----------------------------------------------------------
 
@@ -116,7 +186,7 @@ class ThemeController extends ChangeNotifier {
   // (bars, sidebar text, buttons) stays neutral on the theme's background, and
   // the theme color only marks the selected workspace.
 
-  Color get bg => _theme.background;
+  Color get bg => terminal.background;
   bool get isDark => bg.computeLuminance() < 0.4;
   Color get _ink => isDark ? Colors.white : Colors.black;
 
@@ -126,7 +196,7 @@ class ThemeController extends ChangeNotifier {
   Color get muted => isDark ? const Color(0xFF98989F) : const Color(0xFF6E6E73);
 
   /// Text that mirrors terminal content (the chat view).
-  Color get termFg => _theme.foreground;
+  Color get termFg => terminal.foreground;
 
   /// cmux's app accent: what the colors below
   /// fall back to. Unset, it is cmux blue.
@@ -172,10 +242,10 @@ class ThemeController extends ChangeNotifier {
       isDark ? const Color(0xFFB1B9F9) : const Color(0xFF5769F7);
 
   /// ANSI colors from the palette, with fallbacks.
-  Color get red => _theme.paletteAt(1, const Color(0xFFE5534B));
-  Color get green => _theme.paletteAt(2, const Color(0xFF57AB5A));
-  Color get yellow => _theme.paletteAt(3, const Color(0xFFC69026));
-  Color get blue => _theme.paletteAt(4, const Color(0xFF539BF5));
+  Color get red => terminal.paletteAt(1, const Color(0xFFE5534B));
+  Color get green => terminal.paletteAt(2, const Color(0xFF57AB5A));
+  Color get yellow => terminal.paletteAt(3, const Color(0xFFC69026));
+  Color get blue => terminal.paletteAt(4, const Color(0xFF539BF5));
 
   ThemeData get themeData {
     final scheme = ColorScheme(

@@ -43,7 +43,7 @@ The name nods to Claude Shannon, the father of information theory, who also desi
   - **Other terminals** show cmux's own render grid (exact colors, bold/italic/underline, cursor, scrollback) re-wrapped to the phone: paragraphs are re-joined and wrapped at word boundaries, and rule lines are cut to fit. Pinch to change the font size.
   - **Agent conversations** (Settings, on by default) turns the chat view of Claude Code tabs on or off. Off, they show the terminal itself, like any other tab.
   - **Fit to phone** (tap the selected terminal tab, or long-press any tab) sizes the Mac terminal to the phone while you view that tab, so the shell and programs such as vim or htop lay themselves out for the phone. The terminal is narrow on the Mac meanwhile, and gets its size back when you leave the tab, background the app, or turn it off. Off by default.
-- **The app follows your cmux theme live.** Change the theme on the Mac and the phone re-themes within a second.
+- **The app follows your cmux theme live.** Change the theme on the Mac and the phone re-themes within a second. Or pick cmux's light or dark theme in Settings, or let the phone's appearance choose between them.
 - **Typing on a phone keyboard.**
   - A compose box sends a message plus Enter; long-press Send to send it without Enter. Multi-line text is pasted.
   - An extra-keys bar has `Esc`, `Tab`, `⇧Tab`, sticky `Ctrl`/`Alt`, arrows, `^C`, `^D`, `^Z`, `^L`, `^R`, `Home`/`End`, `PgUp`/`PgDn`, `⌫` and `Del`.
@@ -69,6 +69,7 @@ Phone app   ──HTTP + SSE, bearer token──▶ cmux-bridge (Node, on the Ma
 - markdown files that are already open in a tab;
 - the transcript of the Claude Code session cmux reports in a terminal (only files under `~/.claude/projects`);
 - for the compose box, the names and descriptions of commands and skills, and the names (never the contents) of the files in the session's project folder;
+- cmux's light and dark terminal themes: the names in its Ghostty config and those theme files' colors, looked up by name in Ghostty's theme folders (a name that is a path is refused);
 - attachments from the phone, saved in `~/.local/share/shannon/uploads`, the only folder the bridge writes to. Photos there can be read back for chat thumbnails. Files older than 30 days are deleted.
 
 Arbitrary socket methods, arbitrary file reads and arbitrary browser JavaScript are never exposed.

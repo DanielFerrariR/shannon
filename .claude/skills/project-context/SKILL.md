@@ -81,6 +81,8 @@ A terminal is never resized from the phone: it is re-wrapped on the phone
 - `transcript.mjs`: finds and parses Claude Code transcripts, subagents.
 - `composer.mjs`: commands, file list, uploads.
 - `appearance.mjs`: cmux sidebar colors, macOS accent.
+- `themes.mjs`: cmux's light and dark themes (`mac_themes` in `/state`);
+  the app recolors the terminal with them (`models/mac_themes.dart`).
 - `phone-browser.mjs`: the headless phone-sized browser.
 - `shannon-bridge`: setup CLI (`setup`, `pair`, `status`, `restart`,
   `rotate`, `uninstall`); `cmux_json.py`: sets cmux's socket to password mode in `cmux.json`.
