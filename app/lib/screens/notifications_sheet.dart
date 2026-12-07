@@ -5,6 +5,7 @@ import '../models/menu_logic.dart';
 import '../models/models.dart';
 import '../theme.dart';
 import '../widgets/menu_sheet.dart';
+import 'workspace_card.dart';
 
 /// The Mac's notifications panel (its bell): every notification, newest
 /// first, or only [workspace]'s (the workspace menu's Notifications). A tap
@@ -43,6 +44,7 @@ class _NotificationsSheetState extends State<_NotificationsSheet> {
         if ((ws == null || n.workspaceId == ws.id) && !_gone.contains(n.id)) n,
     ]);
     final latest = newestUnread(list);
+    final unread = list.where((n) => !n.isRead).length;
     return SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -52,12 +54,23 @@ class _NotificationsSheetState extends State<_NotificationsSheet> {
             padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
             child: Row(
               children: [
+                // Like the Mac: the unread count follows the title.
                 Expanded(
-                  child: Text(
-                    ws == null ? 'Notifications' : ws.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium,
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          ws == null ? 'Notifications' : ws.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ),
+                      if (unread > 0) ...[
+                        const SizedBox(width: 8),
+                        UnreadPill(unread),
+                      ],
+                    ],
                   ),
                 ),
                 TextButton.icon(
@@ -153,10 +166,20 @@ class NotificationRow extends StatelessWidget {
     final heading = n.tabTitle ?? n.subtitle ?? n.title ?? 'Notification';
     final source = heading == n.title ? null : n.title;
     final time = n.createdAt;
+    // Like the Mac: an unread one has a bar down its left edge, in the
+    // notification badge color.
     return InkWell(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(13, 10, 16, 10),
+        decoration: BoxDecoration(
+          border: Border(
+            left: BorderSide(
+              color: n.isRead ? Colors.transparent : t.attention,
+              width: 3,
+            ),
+          ),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -180,17 +203,6 @@ class NotificationRow extends StatelessWidget {
                     child: Text(
                       _when(context, time),
                       style: TextStyle(fontSize: 12, color: t.muted),
-                    ),
-                  ),
-                // Unread, as on the tab strip: system blue.
-                if (!n.isRead)
-                  Container(
-                    width: 7,
-                    height: 7,
-                    margin: const EdgeInsets.only(left: 8),
-                    decoration: BoxDecoration(
-                      color: t.systemBlue,
-                      shape: BoxShape.circle,
                     ),
                   ),
               ],

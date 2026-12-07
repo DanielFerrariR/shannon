@@ -172,24 +172,7 @@ class WorkspaceCard extends StatelessWidget {
             child: Icon(Icons.push_pin, size: 15, color: titleColor),
           ),
         // Like cmux: the unread count leads the title.
-        if (unread > 0) ...[
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-            decoration: BoxDecoration(
-              color: t.attention,
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Text(
-              '$unread',
-              style: TextStyle(
-                fontSize: 11,
-                color: t.onAttention,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-        ],
+        if (unread > 0) ...[UnreadPill(unread), const SizedBox(width: 8)],
         Expanded(
           child: Text(
             ws.title,
@@ -293,4 +276,30 @@ class WorkspaceCard extends StatelessWidget {
           ),
         ],
       );
+}
+
+/// cmux's unread count: a pill in the notification badge color.
+class UnreadPill extends StatelessWidget {
+  const UnreadPill(this.count, {super.key});
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = CmuxTheme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(
+        color: t.attention,
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Text(
+        '$count',
+        style: TextStyle(
+          fontSize: 11,
+          color: t.onAttention,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
 }
