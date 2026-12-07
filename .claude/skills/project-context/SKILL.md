@@ -93,7 +93,7 @@ A terminal is never resized from the phone: it is re-wrapped on the phone
   `PRIVACY.md`: what data goes where.
 - `.github/workflows/release.yml`: checks, APK release, Play bundle. Releases
   when `app/pubspec.yaml`'s version is new (ADR-0010). iOS is archived in
-  Xcode by hand (ADR-0009).
+  Xcode by hand after `scripts/sync-ios-version.sh` (ADR-0009).
 - Homebrew formula: `DanielFerrariR/homebrew-tap`, `Formula/shannon-bridge.rb`.
 
 ## Stack

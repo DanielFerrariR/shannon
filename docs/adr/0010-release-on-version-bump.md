@@ -24,8 +24,8 @@ release's number before each archive.
 - Each version has its store notes in `docs/release-notes/<version>.txt`;
   `scripts/check.sh` and CI fail without one. The GitHub release shows them
   above the commits.
-- iOS takes the same version: `flutter build ios --config-only` writes it
-  for Xcode before archiving, with no arguments to look up.
+- iOS takes the same version: `scripts/sync-ios-version.sh` writes it for
+  Xcode before archiving, with nothing to look up.
 
 This replaces "every push releases" in ADR-0006; the Homebrew part stands.
 
@@ -37,5 +37,5 @@ This replaces "every push releases" in ADR-0006; the Homebrew part stands.
   `scripts/check.sh`, push.
 - A release that changes `bridge/` still needs the tap formula bumped to the
   new tag.
-- Rejected: keeping run-number versions with a script to copy them to iOS
-  (versions that skip, and one more step to remember for each archive).
+- Rejected: keeping run-number versions with a script to copy the latest
+  release's number to iOS (versions that skip, and a number to look up).

@@ -199,8 +199,8 @@ Without these secrets the workflow fails instead of publishing an APK that can't
 **iPhone.** iOS releases aren't built by CI. Archive them in Xcode; the version comes from `app/pubspec.yaml`, as on Android:
 
 ```sh
-cd app && flutter build ios --config-only   # writes pubspec's version for Xcode
-open ios/Runner.xcworkspace                 # Product › Archive, then Distribute App › App Store Connect
+scripts/sync-ios-version.sh       # writes pubspec's version for Xcode, and checks it
+open app/ios/Runner.xcworkspace   # Product › Archive, then Distribute App › App Store Connect
 ```
 
 Then, in App Store Connect, add the build to the new App Store version and submit it for review.

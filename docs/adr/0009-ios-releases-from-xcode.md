@@ -18,8 +18,9 @@ developer already ships another app from Xcode.
   Store version in App Store Connect. CI does not build iOS, and there is no
   TestFlight beta step.
 - An iOS build has the same version as Android: both come from
-  `app/pubspec.yaml` (ADR-0010). Run `flutter build ios --config-only`
-  before archiving, so Xcode sees the current one.
+  `app/pubspec.yaml` (ADR-0010). Xcode reads it from files Flutter
+  generates, which go stale, so run `scripts/sync-ios-version.sh` before
+  archiving.
 - Signing is Xcode's automatic signing with the developer's own team.
 - The app is iPhone-only for now.
 

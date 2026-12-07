@@ -62,8 +62,9 @@ build number always up) plus its notes in `docs/release-notes/{version}.txt`
 (ADR-0010). Every push to `main` runs the checks; one with an untagged
 version also builds a signed APK (GitHub release) and an app bundle
 (workflow artifact, uploaded to Play by hand). iOS builds are archived in
-Xcode and uploaded by hand (ADR-0009). A release that changes `bridge/` also
-needs the tap formula bumped to the new tag.
+Xcode and uploaded by hand, after `scripts/sync-ios-version.sh` (ADR-0009).
+A release that changes `bridge/` also needs the tap formula bumped to the
+new tag.
 
 ## Testing on a device
 
