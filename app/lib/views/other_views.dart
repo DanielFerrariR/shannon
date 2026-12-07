@@ -10,6 +10,7 @@ import '../api/bridge_client.dart';
 import '../app_state.dart';
 import '../models/models.dart';
 import '../theme.dart';
+import '../widgets/line_selection.dart';
 
 /// Polls while `active`; subclasses implement [poll].
 mixin _ActivePolling<T extends StatefulWidget> on State<T> {
@@ -166,20 +167,29 @@ class _MarkdownTabState extends State<MarkdownTab> with _ActivePolling {
             ),
           ),
         Expanded(
-          child: Markdown(
-            data: _content!,
-            selectable: true,
-            styleSheet: sheet,
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-            onTapLink: (text, href, title) {
-              if (href != null &&
-                  (href.startsWith('http://') || href.startsWith('https://'))) {
-                launchUrl(
-                  Uri.parse(href),
-                  mode: LaunchMode.externalApplication,
-                );
-              }
-            },
+          // One selection across the whole file, copied as lines; the
+          // package's own `selectable` stops at each paragraph.
+          child: SelectionArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+              child: LineSelection(
+                child: MarkdownBody(
+                  data: _content!,
+                  fitContent: false,
+                  styleSheet: sheet,
+                  onTapLink: (text, href, title) {
+                    if (href != null &&
+                        (href.startsWith('http://') ||
+                            href.startsWith('https://'))) {
+                      launchUrl(
+                        Uri.parse(href),
+                        mode: LaunchMode.externalApplication,
+                      );
+                    }
+                  },
+                ),
+              ),
+            ),
           ),
         ),
       ],
