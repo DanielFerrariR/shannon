@@ -163,7 +163,8 @@ class _InputBarState extends State<InputBar> {
     }
   }
 
-  Future<void> _openAttachMenu() async {
+  /// The `+` menu: Claude Code's commands, or a photo or file to send.
+  Future<void> _openPlusMenu() async {
     final choice = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -171,6 +172,11 @@ class _InputBarState extends State<InputBar> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            ListTile(
+              leading: const Icon(Icons.terminal),
+              title: const Text('Commands'),
+              onTap: () => Navigator.pop(c, 'commands'),
+            ),
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined),
               title: const Text('Take a photo'),
@@ -199,6 +205,7 @@ class _InputBarState extends State<InputBar> {
       ),
     );
     if (choice == null) return;
+    if (choice == 'commands') return _openPalette();
     try {
       final picked = <(String, Future<List<int>> Function(), bool)>[];
       if (choice == 'files') {
@@ -536,68 +543,52 @@ class _InputBarState extends State<InputBar> {
                 children: [
                   _roundIcon(
                     theme,
-                    Icons.terminal,
-                    'Commands',
-                    _openPalette,
-                    label: '/',
+                    Icons.add,
+                    'Commands, photos and files',
+                    _openPlusMenu,
+                    enabled: online,
                   ),
                   const SizedBox(width: 6),
                   Expanded(
-                    // The clip sits on the field's last line, beside Send,
-                    // however tall the draft grows.
-                    child: Stack(
-                      children: [
-                        TextField(
-                          controller: _ctl,
-                          focusNode: _focus,
-                          onChanged: _onChanged,
-                          inputFormatters: [
-                            TokenGuard(
-                              () => _ctl.attachments.map((a) => a.token),
-                            ),
-                          ],
-                          minLines: 1,
-                          maxLines: 5,
-                          // A fixed line height, whatever font draws it, so
-                          // the padding can make one line button-tall.
-                          strutStyle: const StrutStyle(
-                            fontSize: _fieldFont,
-                            height: _fieldLine,
-                            forceStrutHeight: true,
-                          ),
-                          keyboardType: TextInputType.multiline,
-                          textInputAction: TextInputAction.newline,
-                          style: TextStyle(
-                            fontFamily: kMonoFont,
-                            fontFamilyFallback: kMonoFallback,
-                            fontSize: _fieldFont,
-                            color: theme.fg,
-                          ),
-                          cursorColor: theme.accent,
-                          decoration: InputDecoration(
-                            hintText: !online
-                                ? 'Not connected'
-                                : _ctrl
-                                ? 'Ctrl + key…'
-                                : _alt
-                                ? 'Alt + key…'
-                                : 'Message or command',
-                            // One line is as tall as the round buttons.
-                            contentPadding: EdgeInsets.fromLTRB(
-                              12,
-                              _fieldPadY,
-                              online ? _buttonSize : 12,
-                              _fieldPadY,
-                            ),
-                          ),
-                        ),
-                        if (online)
-                          Positioned(
-                            right: 0,
-                            bottom: 0,
-                            child: _attachButton(theme),
-                          ),
+                    child: TextField(
+                      controller: _ctl,
+                      focusNode: _focus,
+                      onChanged: _onChanged,
+                      inputFormatters: [
+                        TokenGuard(() => _ctl.attachments.map((a) => a.token)),
                       ],
+                      minLines: 1,
+                      maxLines: 5,
+                      // A fixed line height, whatever font draws it, so
+                      // the padding can make one line button-tall.
+                      strutStyle: const StrutStyle(
+                        fontSize: _fieldFont,
+                        height: _fieldLine,
+                        forceStrutHeight: true,
+                      ),
+                      keyboardType: TextInputType.multiline,
+                      textInputAction: TextInputAction.newline,
+                      style: TextStyle(
+                        fontFamily: kMonoFont,
+                        fontFamilyFallback: kMonoFallback,
+                        fontSize: _fieldFont,
+                        color: theme.fg,
+                      ),
+                      cursorColor: theme.accent,
+                      decoration: InputDecoration(
+                        hintText: !online
+                            ? 'Not connected'
+                            : _ctrl
+                            ? 'Ctrl + key…'
+                            : _alt
+                            ? 'Alt + key…'
+                            : 'Message, / command, @ file',
+                        // One line is as tall as the round buttons.
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: _fieldPadY,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 6),
@@ -627,18 +618,6 @@ class _InputBarState extends State<InputBar> {
     );
   }
 
-  Widget _attachButton(ThemeController theme) => IconButton(
-    tooltip: 'Attach a photo or file',
-    constraints: const BoxConstraints.tightFor(
-      width: _buttonSize,
-      height: _buttonSize,
-    ),
-    padding: EdgeInsets.zero,
-    style: const ButtonStyle(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-    icon: Icon(Icons.attach_file, size: 20, color: theme.muted),
-    onPressed: _openAttachMenu,
-  );
-
   Widget _roundIcon(
     ThemeController theme,
     IconData icon,
@@ -647,7 +626,6 @@ class _InputBarState extends State<InputBar> {
     bool filled = false,
     bool busy = false,
     bool enabled = true,
-    String? label,
   }) {
     filled = filled && enabled;
     return Tooltip(
@@ -669,17 +647,6 @@ class _InputBarState extends State<InputBar> {
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
                         color: filled ? theme.bg : theme.accent,
-                      ),
-                    )
-                  : label != null
-                  ? Text(
-                      label,
-                      style: TextStyle(
-                        fontFamily: kMonoFont,
-                        fontFamilyFallback: kMonoFallback,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: theme.accent,
                       ),
                     )
                   : Icon(
