@@ -1,0 +1,7 @@
+<en-US>
+• New terminal and new browser buttons in the top bar.
+• The message box is a step lighter than the bar around it, with smaller buttons, like a glass field.
+• The clear button appears as soon as you type, not a moment later.
+• Tabs: a line along the top of the tab bar, and the selected tab shows a ripple when pressed.
+• With the updated bridge, Markdown files show their path from ~: brew upgrade shannon-bridge
+</en-US>
