@@ -108,7 +108,8 @@ A terminal is never resized from the phone: it is re-wrapped on the phone
   `devices.mjs`, `capture.mjs` (Playwright), `compose.mjs` (frames,
   headlines, banner, feature graphic). `scripts/store-push.mjs` uploads them
   (Play API via `scripts/lib/play.mjs`, App Store via `asc`). iOS is archived in
-  Xcode by hand after `scripts/sync-ios-version.sh` (ADR-0009).
+  Xcode by hand after `pnpm sync:ios`
+  (`scripts/sync-ios-version.sh`, ADR-0009).
 - Homebrew formula: `DanielFerrariR/homebrew-tap`, `Formula/shannon-bridge.rb`.
 
 ## Stack

@@ -64,7 +64,7 @@ build number always up) plus its notes in `docs/release-notes/{version}.txt`
 version also builds a signed APK (GitHub release). The Play bundle is built
 locally with `pnpm release:android` into `dist/aab/` and uploaded by hand
 (ADR-0013). iOS builds are archived in
-Xcode and uploaded by hand, after `scripts/sync-ios-version.sh` (ADR-0009).
+Xcode and uploaded by hand, after `pnpm sync:ios` (ADR-0009).
 A release that changes `bridge/` also needs the tap formula bumped to the
 new tag.
 

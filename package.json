@@ -19,6 +19,7 @@
     "store:push": "node scripts/store-push.mjs",
     "store:push:dry-run": "node scripts/store-push.mjs --dry-run",
     "release:android": "node scripts/release-android.mjs",
+    "sync:ios": "bash scripts/sync-ios-version.sh",
     "knip": "knip"
   },
   "devDependencies": {
