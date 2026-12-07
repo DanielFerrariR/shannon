@@ -126,14 +126,22 @@ class _InputBarState extends State<InputBar> with WidgetsBindingObserver {
   // ---------------------------------------------------------------------------
   // Pickers
 
+  bool _hadText = false;
+
   void _onControllerChanged() {
     _dropRemovedAttachments();
     final sel = _ctl.selection;
     final trigger = sel.isValid && sel.isCollapsed
         ? pickerTrigger(_ctl.text, sel.baseOffset)
         : null;
-    if (trigger != _trigger) {
-      setState(() => _trigger = trigger);
+    // Clear shows only while there is text: rebuild as soon as the box
+    // fills or empties, not at the next unrelated rebuild.
+    final hasText = _ctl.text.isNotEmpty;
+    if (trigger != _trigger || hasText != _hadText) {
+      setState(() {
+        _trigger = trigger;
+        _hadText = hasText;
+      });
       if (trigger != null) _ensureList(trigger.kind);
     }
   }
