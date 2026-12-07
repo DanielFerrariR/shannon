@@ -129,6 +129,7 @@ class _InputBarState extends State<InputBar> with WidgetsBindingObserver {
   bool _hadText = false;
 
   void _onControllerChanged() {
+    _adoptPastedShots();
     _dropRemovedAttachments();
     final sel = _ctl.selection;
     final trigger = sel.isValid && sel.isCollapsed
@@ -211,7 +212,26 @@ class _InputBarState extends State<InputBar> with WidgetsBindingObserver {
   // ---------------------------------------------------------------------------
   // Attachments
 
-  /// Forgets attachments whose token was deleted, and their file on the Mac.
+  /// A pasted browser screenshot's path becomes an image attachment.
+  void _adoptPastedShots() {
+    final sel = _ctl.selection;
+    final r = adoptPastedPaths(
+      _ctl.text,
+      sel.isValid ? sel.baseOffset : _ctl.text.length,
+      _app.copiedShots,
+      _nextAttachment,
+    );
+    if (r == null) return;
+    _nextAttachment += r.added.length;
+    _ctl.attachments.addAll(r.added);
+    _ctl.value = TextEditingValue(
+      text: r.text,
+      selection: TextSelection.collapsed(offset: r.caret),
+    );
+  }
+
+  /// Forgets attachments whose token was deleted, and their file on the Mac
+  /// (unless it was pasted: the clipboard still has it).
   void _dropRemovedAttachments() {
     final gone = _ctl.attachments
         .where((a) => !a.sent && !_ctl.text.contains(a.token))
@@ -219,7 +239,9 @@ class _InputBarState extends State<InputBar> with WidgetsBindingObserver {
     if (gone.isEmpty) return;
     for (final a in gone) {
       _ctl.attachments.remove(a);
-      if (a.path != null) _app.client.deleteUpload(a.path!).catchError((_) {});
+      if (a.path != null && !a.pasted) {
+        _app.client.deleteUpload(a.path!).catchError((_) {});
+      }
     }
   }
 

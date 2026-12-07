@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show Rect;
 
 import 'package:http/http.dart' as http;
 
@@ -406,6 +407,23 @@ class BridgeClient {
       'dpr': dpr,
     }, timeout: const Duration(seconds: 25));
     return (r as Map).cast<String, dynamic>();
+  }
+
+  /// Saves a PNG of the copy in the uploads folder on the Mac and returns
+  /// its path: the whole page, or [clip], a region of what the phone shows
+  /// in CSS pixels.
+  Future<String> browserCapture(String surfaceId, {Rect? clip}) async {
+    final r = await _post('/phone-browser/capture', {
+      'surface_id': surfaceId,
+      if (clip != null)
+        'clip': {
+          'x': clip.left,
+          'y': clip.top,
+          'width': clip.width,
+          'height': clip.height,
+        },
+    }, timeout: const Duration(seconds: 60));
+    return (r as Map)['path'] as String;
   }
 
   Future<dynamic> browserTap(String surfaceId, double x, double y) =>

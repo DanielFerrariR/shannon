@@ -38,6 +38,27 @@ function isWebUrl(url) {
   }
 }
 
+/// A region of the page to capture, in CSS pixels of the phone's view: an
+/// object with finite x, y ≥ 0 and width, height > 0, all within 4096; null
+/// when absent. Throws on anything else.
+export function parseClip(clip) {
+  if (clip == null) return null;
+  if (typeof clip !== 'object') throw new TypeError('clip must be an object');
+  const out = {};
+  for (const k of ['x', 'y', 'width', 'height']) {
+    const v = clip[k];
+    if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 4096) {
+      throw new TypeError(`clip.${k} must be a number from 0 to 4096`);
+    }
+    out[k] = v;
+  }
+  if (out.width < 1 || out.height < 1) throw new TypeError('clip is empty');
+  return out;
+}
+
+// Chrome can't capture taller than this many device pixels in one image.
+const MAX_CAPTURE_PX = 16384;
+
 function chromePath() {
   return CHROME_PATHS.find((p) => fs.existsSync(p)) ?? null;
 }
@@ -244,6 +265,30 @@ export class PhoneBrowser {
       )) ?? '{}';
     const { url = null, title = null } = JSON.parse(info);
     return { jpeg_base64: shot.data, url, title, css_width: pg.w, css_height: pg.h };
+  }
+
+  /// A PNG of the copy: the whole page, or [clip] (see parseClip), a region
+  /// of what the phone shows.
+  async capture(surfaceId, clip) {
+    const { cdp, pg } = await this.#page(surfaceId);
+    let region;
+    if (clip) {
+      const [sx, sy] = JSON.parse(
+        (await this.#eval(cdp, pg, 'JSON.stringify([scrollX, scrollY])')) ?? '[0,0]',
+      );
+      region = { x: clip.x + sx, y: clip.y + sy, width: clip.width, height: clip.height };
+    } else {
+      const { cssContentSize: size } = await cdp.send('Page.getLayoutMetrics', {}, pg.sessionId);
+      const maxHeight = Math.floor(MAX_CAPTURE_PX / (pg.dpr || 1));
+      region = { x: 0, y: 0, width: size.width, height: Math.min(size.height, maxHeight) };
+    }
+    const shot = await cdp.send(
+      'Page.captureScreenshot',
+      { format: 'png', clip: { ...region, scale: 1 }, captureBeyondViewport: true },
+      pg.sessionId,
+      60000,
+    );
+    return Buffer.from(shot.data, 'base64');
   }
 
   async tap(surfaceId, x, y) {

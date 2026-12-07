@@ -11,6 +11,7 @@ import '../app_state.dart';
 import '../models/models.dart';
 import '../theme.dart';
 import '../widgets/line_selection.dart';
+import 'browser_capture.dart';
 
 /// Polls while `active`; subclasses implement [poll].
 mixin _ActivePolling<T extends StatefulWidget> on State<T> {
@@ -217,7 +218,11 @@ class _BrowserTabState extends State<BrowserTab> with _ActivePolling {
   String? _url;
   String? _title;
   double? _cssWidth;
+  double? _cssHeight;
   String? _error;
+
+  /// Dragging a box for Screenshot section.
+  bool _selecting = false;
 
   /// The area the page is shown in; the hidden browser renders at this size.
   Size? _size;
@@ -264,6 +269,7 @@ class _BrowserTabState extends State<BrowserTab> with _ActivePolling {
         _url = r['url'] as String?;
         _title = r['title'] as String?;
         _cssWidth = (r['css_width'] as num?)?.toDouble();
+        _cssHeight = (r['css_height'] as num?)?.toDouble();
         _error = null;
       });
     } catch (e) {
@@ -379,6 +385,19 @@ class _BrowserTabState extends State<BrowserTab> with _ActivePolling {
               tooltip: 'Open on phone',
               onPressed: _openOnPhone,
             ),
+            const SizedBox(width: 4),
+            PopupMenuButton<bool>(
+              icon: const Icon(Icons.more_vert, size: 20),
+              style: kCompactIconButton,
+              tooltip: 'More',
+              onSelected: (section) => section
+                  ? setState(() => _selecting = true)
+                  : copyBrowserShot(context, sid),
+              itemBuilder: (c) => const [
+                PopupMenuItem(value: false, child: Text('Screenshot page')),
+                PopupMenuItem(value: true, child: Text('Screenshot section')),
+              ],
+            ),
           ],
         ),
       );
@@ -410,42 +429,18 @@ class _BrowserTabState extends State<BrowserTab> with _ActivePolling {
                           ? Text(_error!, style: TextStyle(color: t.muted))
                           : CircularProgressIndicator(color: t.accent),
                     )
-                  : Builder(
-                      builder: (context) {
-                        return GestureDetector(
-                          onTapUp: (d) {
-                            final cssW = _cssWidth;
-                            if (cssW == null || cssW == 0) return;
-                            // The image is fit to width: phone px → page CSS px.
-                            final scale = cssW / c.maxWidth;
-                            _act(
-                              () => client.browserTap(
-                                sid,
-                                d.localPosition.dx * scale,
-                                d.localPosition.dy * scale,
-                              ),
-                            );
-                          },
-                          onVerticalDragEnd: (d) {
-                            final cssW = _cssWidth ?? c.maxWidth;
-                            final v = d.primaryVelocity ?? 0;
-                            final dy =
-                                (-v / 3).clamp(-1500.0, 1500.0) *
-                                (cssW / c.maxWidth);
-                            _act(() => client.browserScroll(sid, 0, dy));
-                          },
-                          child: Container(
-                            color: t.bg,
-                            alignment: Alignment.topCenter,
-                            child: Image.memory(
-                              _png!,
-                              gaplessPlayback: true,
-                              fit: BoxFit.fitWidth,
-                              width: c.maxWidth,
+                  : Stack(
+                      children: [
+                        Positioned.fill(child: _page(t, client, sid, c)),
+                        if (_selecting)
+                          Positioned.fill(
+                            child: SectionPicker(
+                              onCancel: () =>
+                                  setState(() => _selecting = false),
+                              onPicked: (a, b) => _pickedSection(a, b, c),
                             ),
                           ),
-                        );
-                      },
+                      ],
                     );
             },
           ),
@@ -486,6 +481,58 @@ class _BrowserTabState extends State<BrowserTab> with _ActivePolling {
         ),
       ],
     );
+  }
+
+  /// The page: taps and scrolls go to the copy on the Mac.
+  Widget _page(
+    ThemeController t,
+    BridgeClient client,
+    String sid,
+    BoxConstraints c,
+  ) => GestureDetector(
+    onTapUp: (d) {
+      final cssW = _cssWidth;
+      if (cssW == null || cssW == 0) return;
+      // The image is fit to width: phone px → page CSS px.
+      final scale = cssW / c.maxWidth;
+      _act(
+        () => client.browserTap(
+          sid,
+          d.localPosition.dx * scale,
+          d.localPosition.dy * scale,
+        ),
+      );
+    },
+    onVerticalDragEnd: (d) {
+      final cssW = _cssWidth ?? c.maxWidth;
+      final v = d.primaryVelocity ?? 0;
+      final dy = (-v / 3).clamp(-1500.0, 1500.0) * (cssW / c.maxWidth);
+      _act(() => client.browserScroll(sid, 0, dy));
+    },
+    child: Container(
+      color: t.bg,
+      alignment: Alignment.topCenter,
+      child: Image.memory(
+        _png!,
+        gaplessPlayback: true,
+        fit: BoxFit.fitWidth,
+        width: c.maxWidth,
+      ),
+    ),
+  );
+
+  void _pickedSection(Offset a, Offset b, BoxConstraints c) {
+    final cssW = _cssWidth ?? c.maxWidth;
+    final scale = cssW / c.maxWidth;
+    final clip = sectionClip(
+      a,
+      b,
+      scale: scale,
+      page: Size(cssW, _cssHeight ?? c.maxHeight * scale),
+    );
+    if (clip == null) return; // too small: keep selecting
+    setState(() => _selecting = false);
+    copyBrowserShot(context, widget.surface.id, clip: clip);
   }
 
   void _sendType() {

@@ -32,6 +32,7 @@ function startFakeCmux() {
               title: 'NOTES.md',
               file_path: path.join(dir, 'notes', 'NOTES.md'),
             },
+            { surface_id: 'BR-1', kind: 'browser', title: 'Docs' },
           ],
         },
       ],
@@ -223,6 +224,19 @@ test('stores an upload and deletes it again', async () => {
   const del = await call('/upload/delete', { method: 'POST', body: { path: saved.path } });
   assert.equal((await del.json()).result.deleted, true);
   assert.equal(fs.existsSync(saved.path), false);
+});
+
+test('refuses a browser screenshot of a bad region, or of a tab that is no browser', async () => {
+  const bad = await call('/phone-browser/capture', {
+    method: 'POST',
+    body: { surface_id: 'BR-1', clip: { x: 0, y: 0, width: -5, height: 10 } },
+  });
+  assert.equal(bad.status, 400);
+  const notBrowser = await call('/phone-browser/capture', {
+    method: 'POST',
+    body: { surface_id: 'MD-1' },
+  });
+  assert.equal(notBrowser.status, 404);
 });
 
 test('answers 404 for unknown routes', async () => {

@@ -54,6 +54,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Terminal tabs the user fits to the phone: while one is on screen, the
   /// Mac terminal is sized to the phone. Off by default.
+  /// Paths on the Mac of the browser screenshots copied to the clipboard:
+  /// pasted into a message, they become image attachments.
+  final Set<String> copiedShots = {};
+
   final Set<String> _fitToPhone = {};
   bool fitToPhone(String surfaceId) => _fitToPhone.contains(surfaceId);
   void setFitToPhone(String surfaceId, bool on) {

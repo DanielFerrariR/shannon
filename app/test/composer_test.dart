@@ -103,4 +103,31 @@ void main() {
       expect(rankFiles(files, 'cmps'), ['bridge/composer.mjs']);
     });
   });
+
+  group('a pasted browser screenshot', () {
+    const shot =
+        '/Users/me/.local/share/shannon/uploads/2026-12-07/a1b2c3-page.png';
+
+    test('becomes an image token, with the caret after it', () {
+      const text = 'look $shot please';
+      final r = adoptPastedPaths(text, 'look $shot'.length, [shot], 3)!;
+      expect(r.text, 'look [Image 3: page.png] please');
+      expect(r.caret, 'look [Image 3: page.png]'.length);
+      final a = r.added.single;
+      expect(a.path, shot);
+      expect(a.status, AttachmentStatus.ready);
+      expect(a.pasted, isTrue);
+      expect(withPaths(r.text, r.added), text);
+    });
+
+    test('pasted twice, both become the same token', () {
+      final r = adoptPastedPaths('$shot $shot', 0, [shot], 1)!;
+      expect(r.text, '[Image 1: page.png] [Image 1: page.png]');
+      expect(r.caret, 0);
+    });
+
+    test('leaves other text alone', () {
+      expect(adoptPastedPaths('/tmp/other.png', 0, [shot], 1), isNull);
+    });
+  });
 }

@@ -19,7 +19,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { PhoneBrowser } from './phone-browser.mjs';
+import { PhoneBrowser, parseClip } from './phone-browser.mjs';
 import * as composer from './composer.mjs';
 import { readAppearance } from './appearance.mjs';
 import { readMacThemes } from './themes.mjs';
@@ -467,6 +467,20 @@ async function phoneBrowserAction(p, body) {
         height: num(body.height, 'height'),
         dpr: body.dpr,
       });
+    case '/phone-browser/capture': {
+      // Saved with the phone's attachments, the only folder the bridge
+      // writes to; the phone copies the path, to paste into a message.
+      let clip;
+      try {
+        clip = parseClip(body.clip);
+      } catch (e) {
+        throw httpError(400, e.message);
+      }
+      const png = await phoneBrowser.capture(sid, clip);
+      const saved = composer.saveUpload(clip ? 'section.png' : 'page.png', png);
+      log(`browser screenshot: ${saved.name} (${saved.size} bytes)`);
+      return { path: saved.path };
+    }
     case '/phone-browser/tap':
       return phoneBrowser.tap(sid, num(body.x, 'x'), num(body.y, 'y'));
     case '/phone-browser/scroll':

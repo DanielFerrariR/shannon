@@ -26,6 +26,39 @@ class Attachment {
   AttachmentStatus status = AttachmentStatus.uploading;
   String? path; // on the Mac, once uploaded
   bool sent = false;
+
+  /// Pasted from the clipboard, which still holds it: deleting the token
+  /// mustn't delete the file on the Mac.
+  bool pasted = false;
+}
+
+/// [text] with each of [paths] it contains (screenshots copied from a
+/// browser tab) replaced by a new image attachment's token, numbered from
+/// [nextNumber], and [caret] moved along; null when it contains none.
+({String text, int caret, List<Attachment> added})? adoptPastedPaths(
+  String text,
+  int caret,
+  Iterable<String> paths,
+  int nextNumber,
+) {
+  final added = <Attachment>[];
+  for (final p in paths) {
+    if (!text.contains(p)) continue;
+    // The bridge names uploads "<6 hex>-<name>"; the token shows the name.
+    final name = p.split('/').last.replaceFirst(RegExp(r'^[0-9a-f]{6}-'), '');
+    final a =
+        Attachment(number: nextNumber + added.length, name: name, image: true)
+          ..path = p
+          ..status = AttachmentStatus.ready
+          ..pasted = true;
+    for (var i = text.indexOf(p); i >= 0; i = text.indexOf(p, i)) {
+      text = text.replaceRange(i, i + p.length, a.token);
+      if (caret >= i + p.length) caret += a.token.length - p.length;
+      i += a.token.length;
+    }
+    added.add(a);
+  }
+  return added.isEmpty ? null : (text: text, caret: caret, added: added);
 }
 
 /// The compose box's text, with attachment tokens drawn as chips.
