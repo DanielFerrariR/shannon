@@ -698,7 +698,9 @@ class _InputBarState extends State<InputBar> with WidgetsBindingObserver {
           border: InputBorder.none,
           enabledBorder: InputBorder.none,
           focusedBorder: InputBorder.none,
-          contentPadding: const EdgeInsets.fromLTRB(10, 10, 10, 6),
+          // With the card's 6dp: 16dp around the text, so it
+          // sits as far above the buttons as below the top edge.
+          contentPadding: const EdgeInsets.fromLTRB(10, 10, 10, 16),
         ),
       ),
     );
