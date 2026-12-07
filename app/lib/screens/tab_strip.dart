@@ -41,6 +41,49 @@ IconData surfaceIcon(String kind) {
   }
 }
 
+/// New terminal and new browser, as the app bar's actions: on the Mac they
+/// end the tab bar, but a phone's tab strip needs the width for tabs.
+class NewTabButtons extends StatelessWidget {
+  const NewTabButtons({super.key, required this.workspace});
+  final WorkspaceInfo workspace;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          icon: const Icon(Icons.terminal),
+          tooltip: 'New terminal tab',
+          onPressed: () => _newTerminal(context, workspace),
+        ),
+        const SizedBox(width: 4),
+        IconButton(
+          icon: const Icon(Icons.public),
+          tooltip: 'New browser tab',
+          onPressed: () => newBrowserTab(context, workspace),
+        ),
+        const SizedBox(width: 4),
+      ],
+    );
+  }
+
+  Future<void> _newTerminal(BuildContext context, WorkspaceInfo ws) async {
+    final app = AppStateScope.of(context);
+    try {
+      await app.client.newTerminal(ws.id);
+      await app.refresh();
+      final last = app.selectedWorkspace?.surfaces.lastOrNull;
+      if (last != null) app.selectSurface(last.id);
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$e')));
+      }
+    }
+  }
+}
+
 class TabStrip extends StatefulWidget {
   const TabStrip({super.key, required this.workspace});
   final WorkspaceInfo workspace;
@@ -84,56 +127,16 @@ class _TabStripState extends State<TabStrip> {
             bottom: 0,
             child: Container(height: 1, color: t.divider),
           ),
-          Row(
+          ListView(
+            scrollDirection: Axis.horizontal,
             children: [
-              Expanded(
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  children: [
-                    for (final s in ws.surfaces)
-                      _chip(context, app, t, ws, s, s.id == selected),
-                  ],
-                ),
-              ),
-              // Like the Mac's tab bar: new terminal and new browser at the
-              // right end, in reach however many tabs there are.
-              IconButton(
-                icon: Icon(Icons.terminal, size: 19, color: t.muted),
-                style: kCompactIconButton,
-                tooltip: 'New terminal tab',
-                onPressed: () => _newTerminal(context, app, ws),
-              ),
-              const SizedBox(width: 4),
-              IconButton(
-                icon: Icon(Icons.public, size: 19, color: t.muted),
-                style: kCompactIconButton,
-                tooltip: 'New browser tab',
-                onPressed: () => newBrowserTab(context, ws),
-              ),
-              const SizedBox(width: 4),
+              for (final s in ws.surfaces)
+                _chip(context, app, t, ws, s, s.id == selected),
             ],
           ),
         ],
       ),
     );
-  }
-
-  Future<void> _newTerminal(
-    BuildContext context,
-    AppState app,
-    WorkspaceInfo ws,
-  ) async {
-    try {
-      await app.client.newTerminal(ws.id);
-      await app.refresh();
-      final last = app.selectedWorkspace?.surfaces.lastOrNull;
-      if (last != null) app.selectSurface(last.id);
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$e')));
-      }
-    }
   }
 
   Widget _chip(

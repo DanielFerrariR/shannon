@@ -111,6 +111,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
+        actions: [if (ws != null) NewTabButtons(workspace: ws)],
         bottom: ws == null
             ? null
             : PreferredSize(
