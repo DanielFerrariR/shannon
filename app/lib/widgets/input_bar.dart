@@ -14,6 +14,9 @@ import 'extra_keys.dart';
 
 const _listFresh = Duration(seconds: 30);
 
+/// The round buttons, the clip and a one-line field share this height.
+const _buttonSize = 42.0;
+
 class InputBar extends StatefulWidget {
   const InputBar({
     super.key,
@@ -536,48 +539,58 @@ class _InputBarState extends State<InputBar> {
                   ),
                   const SizedBox(width: 6),
                   Expanded(
-                    child: TextField(
-                      controller: _ctl,
-                      focusNode: _focus,
-                      onChanged: _onChanged,
-                      inputFormatters: [
-                        TokenGuard(() => _ctl.attachments.map((a) => a.token)),
-                      ],
-                      minLines: 1,
-                      maxLines: 5,
-                      keyboardType: TextInputType.multiline,
-                      textInputAction: TextInputAction.newline,
-                      style: TextStyle(
-                        fontFamily: kMonoFont,
-                        fontFamilyFallback: kMonoFallback,
-                        fontSize: 14,
-                        color: theme.fg,
-                      ),
-                      cursorColor: theme.accent,
-                      decoration: InputDecoration(
-                        hintText: !online
-                            ? 'Not connected'
-                            : _ctrl
-                            ? 'Ctrl + key…'
-                            : _alt
-                            ? 'Alt + key…'
-                            : 'Message or command',
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
+                    // The clip sits on the field's last line, beside Send,
+                    // however tall the draft grows.
+                    child: Stack(
+                      children: [
+                        TextField(
+                          controller: _ctl,
+                          focusNode: _focus,
+                          onChanged: _onChanged,
+                          inputFormatters: [
+                            TokenGuard(
+                              () => _ctl.attachments.map((a) => a.token),
+                            ),
+                          ],
+                          minLines: 1,
+                          maxLines: 5,
+                          textAlignVertical: TextAlignVertical.center,
+                          keyboardType: TextInputType.multiline,
+                          textInputAction: TextInputAction.newline,
+                          style: TextStyle(
+                            fontFamily: kMonoFont,
+                            fontFamilyFallback: kMonoFallback,
+                            fontSize: 14,
+                            color: theme.fg,
+                          ),
+                          cursorColor: theme.accent,
+                          decoration: InputDecoration(
+                            hintText: !online
+                                ? 'Not connected'
+                                : _ctrl
+                                ? 'Ctrl + key…'
+                                : _alt
+                                ? 'Alt + key…'
+                                : 'Message or command',
+                            // One line is as tall as the round buttons.
+                            constraints: const BoxConstraints(
+                              minHeight: _buttonSize,
+                            ),
+                            contentPadding: EdgeInsets.fromLTRB(
+                              12,
+                              8,
+                              online ? _buttonSize : 12,
+                              8,
+                            ),
+                          ),
                         ),
-                        suffixIcon: online
-                            ? IconButton(
-                                tooltip: 'Attach a photo or file',
-                                icon: Icon(
-                                  Icons.attach_file,
-                                  size: 20,
-                                  color: theme.muted,
-                                ),
-                                onPressed: _openAttachMenu,
-                              )
-                            : null,
-                      ),
+                        if (online)
+                          Positioned(
+                            right: 0,
+                            bottom: 0,
+                            child: _attachButton(theme),
+                          ),
+                      ],
                     ),
                   ),
                   const SizedBox(width: 6),
@@ -607,6 +620,18 @@ class _InputBarState extends State<InputBar> {
     );
   }
 
+  Widget _attachButton(ThemeController theme) => IconButton(
+    tooltip: 'Attach a photo or file',
+    constraints: const BoxConstraints.tightFor(
+      width: _buttonSize,
+      height: _buttonSize,
+    ),
+    padding: EdgeInsets.zero,
+    style: const ButtonStyle(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+    icon: Icon(Icons.attach_file, size: 20, color: theme.muted),
+    onPressed: _openAttachMenu,
+  );
+
   Widget _roundIcon(
     ThemeController theme,
     IconData icon,
@@ -627,8 +652,8 @@ class _InputBarState extends State<InputBar> {
           customBorder: const CircleBorder(),
           onTap: busy || !enabled ? null : onTap,
           child: SizedBox(
-            width: 42,
-            height: 42,
+            width: _buttonSize,
+            height: _buttonSize,
             child: Center(
               child: busy
                   ? SizedBox(
