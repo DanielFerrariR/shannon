@@ -17,7 +17,7 @@ why (lasting decisions), see `docs/adr/`.
 - Size limits (Dart and the bridge): files 800 lines, functions 120, Flutter
   `build` 150. Split by feature rather than raising them.
 - Scoped: `cd app && flutter analyze && flutter test test/<file>`;
-  `cd bridge && npm run -s check`.
+  `cd bridge && pnpm -s check`.
 
 ## Rules
 

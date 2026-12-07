@@ -6,7 +6,7 @@
   "scripts": {
     "lint": "oxlint",
     "test": "node --test",
-    "check": "for f in *.mjs; do node --check \"$f\" || exit 1; done && bash -n shannon-bridge && python3 -m unittest test_cmux_json -q && npm run lint && npm test"
+    "check": "for f in *.mjs; do node --check \"$f\" || exit 1; done && bash -n shannon-bridge && python3 -m unittest test_cmux_json -q && pnpm lint && pnpm test"
   },
   "devDependencies": {
     "oxlint": "1.96.0"

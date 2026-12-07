@@ -8,9 +8,10 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 echo "== Bridge"
+cd "$root"
+[ -d node_modules ] || pnpm install --frozen-lockfile --silent
 cd "$root/bridge"
-[ -d node_modules ] || npm ci --silent
-npm run -s check
+pnpm -s check
 
 echo "== Release notes"
 node "$root/scripts/check-release-notes.mjs"

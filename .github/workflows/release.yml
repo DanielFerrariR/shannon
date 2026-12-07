@@ -96,17 +96,22 @@ jobs:
             echo "keyPassword=$KEY_PASSWORD"
           } > android/key.properties
 
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: pnpm
+
+      # Dev tools only (package.json at the root): the bridge has none at runtime.
+      - name: Install dev tools
+        working-directory: .
+        run: pnpm install --frozen-lockfile
 
       # Syntax, the Python and node tests, and oxlint (see bridge/package.json).
       # The node tests include running the bridge against a fake cmux socket.
       - name: Check the bridge
         working-directory: bridge
-        run: |
-          npm ci --silent
-          npm run -s check
+        run: pnpm -s check
 
       # Each version has its store notes, within Play's 500 characters.
       - name: Check the release notes

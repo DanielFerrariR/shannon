@@ -1,0 +1,10 @@
+{
+  "name": "shannon-dev",
+  "private": true,
+  "description": "Dev tools only: the mock Mac, store screenshots, release scripts and knip. Nothing here ships: the bridge has no runtime dependencies, and Homebrew installs only bridge/*.mjs and its launcher.",
+  "type": "module",
+  "packageManager": "pnpm@10.33.0",
+  "scripts": {
+    "check": "bash scripts/check.sh"
+  }
+}
