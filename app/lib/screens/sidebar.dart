@@ -6,6 +6,7 @@ import '../models/models.dart';
 import '../theme.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/tap_margin.dart';
+import 'notifications_sheet.dart';
 import 'settings_screen.dart';
 import 'sidebar_order.dart';
 import 'workspace_actions.dart';
@@ -55,6 +56,19 @@ class _SidebarState extends State<Sidebar> {
                   // The Mac's address is in Settings: Shannon pairs with
                   // one Mac, so it would only repeat itself here.
                   const Spacer(),
+                  // The Mac's bell, which sits over its sidebar too.
+                  IconButton(
+                    icon: Badge(
+                      isLabelVisible:
+                          app.state?.notifications.any((n) => !n.isRead) ??
+                          false,
+                      backgroundColor: t.attention,
+                      smallSize: 8,
+                      child: const Icon(Icons.notifications_none, size: 20),
+                    ),
+                    tooltip: 'Notifications',
+                    onPressed: () => showNotifications(context),
+                  ),
                   IconButton(
                     icon: const Icon(Icons.settings_outlined, size: 20),
                     onPressed: () {

@@ -33,9 +33,10 @@ dot was left.
   description; Workspace color (clear, a custom `#RRGGBB`, or cmux's 16
   named colors); Move up, down, to top; Close, Close others, below, above; Mark as read or unread;
   Clear latest notification; Notifications; Copy workspace ID; Show on Mac.
-- **A bell in the app bar** opens the notifications, newest first, like the
-  Mac's panel: Jump to latest, Clear all, tap to open the tab, swipe to
-  clear one. It carries the unread dot that the menu button had.
+- **A bell at the top of the sidebar** (where the Mac has it, over its
+  sidebar) opens the notifications, newest first, like the Mac's panel:
+  Jump to latest, Clear all, tap to open the tab, swipe to clear one. The
+  bell and the menu button both carry the unread dot.
 - **Not on the phone:**
   - *Move to left or right pane, Full width tab, Fork conversation to the
     right or to…*: they arrange panes side by side, and the phone shows one

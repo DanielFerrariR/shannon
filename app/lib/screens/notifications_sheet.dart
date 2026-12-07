@@ -115,7 +115,7 @@ class _NotificationsSheetState extends State<_NotificationsSheet> {
   void _open(CmuxNotification n) {
     final app = AppStateScope.read(context);
     final nav = Navigator.of(context)..popUntil((r) => r.isFirst);
-    // From the workspace menu the sidebar is still open: close it too (it
+    // The sidebar is still open under the sheet: close it too (it
     // is the home route's own history, so this never leaves home).
     nav.maybePop();
     app.openTarget(workspaceId: n.workspaceId, surfaceId: n.surfaceId);

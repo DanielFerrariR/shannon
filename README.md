@@ -40,7 +40,7 @@ Screens from a mock Mac with an invented project (see `mock/`), not real session
 - **Notifications.** "Claude finished" and "Agent is asking a question" arrive as phone notifications, and tapping one opens that tab. There's no Google or Apple push: on Android a small foreground service keeps a stream open over your tailnet. On iPhone the stream runs while Shannon is open; in the background iOS only lets it check every 15 minutes or more, so alerts can arrive late.
 - **Create workspaces and terminals**, and rename or close them.
 - **The Mac's tab and workspace menus.** Long-press a tab or a workspace for the same menu as a right-click on the Mac: close the tabs or workspaces around it, move a tab to another workspace, pin, color, describe, reorder, mark read or unread, copy IDs. Items about panes side by side, Mac windows or Finder are left out ([ADR-0014](docs/adr/0014-tab-and-workspace-menus-on-the-phone.md)).
-- **A notifications list.** The bell shows every notification, newest first, like the Mac's panel: tap one to open its tab, swipe to clear it.
+- **A notifications list.** The bell at the top of the sidebar shows every notification, newest first, like the Mac's panel: tap one to open its tab, swipe to clear it.
 
 ## How it works
 
