@@ -47,6 +47,14 @@ dot was left.
     the phone.
   - *Mute workspace notifications*: cmux has no socket method for it.
   - *Copy workspace link*: the link opens only on the Mac.
+  - From the Mac's **+** menu over the sidebar, *Save workspace as layout*
+    and *Actions · cmux.json*: they write or open cmux's config, which the
+    bridge never touches (ADR-0003). Its New workspace and New tab items
+    are on the phone already (the sidebar's New workspace, the app bar's
+    new tab buttons).
+  - The Mac's *back and forward* arrows, through the workspaces and tabs
+    you visited: the phone's back gesture closes sheets and the sidebar,
+    and a second history would compete with it.
   - *Forward notifications to my iPhone*: the phone is where they go
     already; turning them on or off is in Settings, next to the bell.
 
