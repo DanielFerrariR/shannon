@@ -1,0 +1,34 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      // Runs until stopped (Terminate Task); reused on the next launch.
+      "label": "mock Mac",
+      "type": "shell",
+      "command": "pnpm mock",
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "shannon-mock",
+        "pattern": { "regexp": "^__never__$" },
+        "background": {
+          "beginsPattern": ".",
+          "endsPattern": "Mock Mac ready"
+        }
+      },
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "adb reverse",
+      "type": "shell",
+      "command": "adb reverse tcp:7801 tcp:7801 || true",
+      "presentation": { "reveal": "silent" },
+      "problemMatcher": []
+    },
+    {
+      "label": "dev: mock Mac + adb reverse",
+      "dependsOn": ["mock Mac", "adb reverse"],
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    }
+  ]
+}

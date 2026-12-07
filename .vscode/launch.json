@@ -1,0 +1,32 @@
+{
+  // Dev: the app against the mock Mac (ADR-0012). The preLaunchTask starts
+  // `pnpm mock` and runs `adb reverse`, so just pick a device and press F5.
+  // Prod: no dev defines, so the app pairs with a real Mac like a store build.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Shannon (Dev, mock Mac)",
+      "request": "launch",
+      "type": "dart",
+      "cwd": "app",
+      "program": "lib/main.dart",
+      "args": ["--dart-define-from-file=env.dev.json"],
+      "preLaunchTask": "dev: mock Mac + adb reverse"
+    },
+    {
+      "name": "Shannon (Prod)",
+      "request": "launch",
+      "type": "dart",
+      "cwd": "app",
+      "program": "lib/main.dart"
+    },
+    {
+      "name": "Shannon (Prod, release mode)",
+      "request": "launch",
+      "type": "dart",
+      "cwd": "app",
+      "program": "lib/main.dart",
+      "flutterMode": "release"
+    }
+  ]
+}

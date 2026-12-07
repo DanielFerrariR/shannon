@@ -83,7 +83,10 @@ graphic and screenshots in `docs/`. `pnpm store:push:dry-run` checks them;
 Use an emulator, not the user's phone. For most app work, run the mock Mac
 (ADR-0012): `pnpm mock`, then `pnpm dev` (Android emulator, with
 `adb reverse`, or iOS Simulator), or `pnpm dev:web` in Chrome. The app
-starts paired with invented workspaces; nothing touches cmux.
+starts paired with invented workspaces; nothing touches cmux. In VS Code,
+`.vscode/launch.json` has the same as "Shannon (Dev, mock Mac)" (it starts
+the mock and `adb reverse` itself) and "Shannon (Prod)", which pairs like a
+store build.
 
 For real terminal behaviour, never type into, resize or focus the user's
 own cmux terminals: create a scratch workspace

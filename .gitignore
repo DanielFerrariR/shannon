@@ -34,7 +34,9 @@ socket-password
 # OS / editors
 .DS_Store
 .idea/
-.vscode/
+.vscode/*
+!.vscode/launch.json
+!.vscode/tasks.json
 node_modules/
 packages/*/.dart_tool/
 __pycache__/
