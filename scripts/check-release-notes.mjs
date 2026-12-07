@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Checks docs/release-notes/: each {version}.txt is one <en-US> block that
 // fits Google Play's 500 characters, and app/pubspec.yaml's version has one.
+// Also checks that the bridge reports that version (its VERSION constant),
+// so its log and /health name the release Homebrew installed.
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -36,6 +38,14 @@ if (!version) {
   bad++;
 } else if (!fs.existsSync(path.join(dir, `${version}.txt`))) {
   console.error(`docs/release-notes/${version}.txt: missing, write what's new in ${version}`);
+  bad++;
+}
+const bridge = fs.readFileSync(path.join(root, 'bridge', 'cmux-bridge.mjs'), 'utf8');
+const bridgeVersion = bridge.match(/^const VERSION = '([^']*)';$/m)?.[1];
+if (version && bridgeVersion !== version) {
+  console.error(
+    `bridge/cmux-bridge.mjs: VERSION is ${bridgeVersion ?? 'missing'}, set it to ${version} as in app/pubspec.yaml`,
+  );
   bad++;
 }
 if (bad) process.exit(1);

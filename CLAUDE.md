@@ -65,7 +65,8 @@ overrides the global "never push unless I ask" for this repo; releasing
 
 A release is a bump of `version:` in `app/pubspec.yaml` (`1.0.24+24`, the
 build number always up) plus its notes in `docs/release-notes/{version}.txt`
-(ADR-0010). Every push to `main` runs the checks; one with an untagged
+(ADR-0010), and the same version in `VERSION` in `bridge/cmux-bridge.mjs`
+(the release-notes check fails otherwise). Every push to `main` runs the checks; one with an untagged
 version also builds a signed APK (GitHub release). The Play bundle is built
 locally with `pnpm release:android` into `dist/aab/` and uploaded by hand
 (ADR-0013). iOS builds are archived in

@@ -38,7 +38,9 @@ import {
   resolveToken,
 } from './config.mjs';
 
-const VERSION = '0.1.0';
+// The release version, as in app/pubspec.yaml: the release check keeps
+// them equal.
+const VERSION = '1.0.31';
 function log(...args) {
   console.log(new Date().toISOString(), ...args);
 }
