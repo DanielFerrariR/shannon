@@ -22,9 +22,18 @@ const HEX_RE = /^#?[0-9a-fA-F]{6}$/;
 const asHex = (v) =>
   typeof v === 'string' && HEX_RE.test(v.trim()) ? '#' + v.trim().replace(/^#/, '') : null;
 
+// SHANNON_DEFAULTS_DIR reads the preferences from plists in that folder
+// instead of the user's own (the mock Mac points it at its fake home, so
+// screenshots don't take this Mac's colors).
+const DEFAULTS_DIR = process.env.SHANNON_DEFAULTS_DIR;
+
 function readDefault(key, domain = CMUX_DEFAULTS_DOMAIN) {
   try {
-    const readArgs = domain ? ['read', domain, key] : ['read', '-g', key];
+    const readArgs = DEFAULTS_DIR
+      ? ['read', path.join(DEFAULTS_DIR, domain ?? '.GlobalPreferences'), key]
+      : domain
+        ? ['read', domain, key]
+        : ['read', '-g', key];
     return execFileSync('/usr/bin/defaults', readArgs, {
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],

@@ -48,6 +48,8 @@ const bridge = spawn(
       CMUX_BRIDGE_TOKEN: dev.SHANNON_DEV_TOKEN,
       CMUX_BRIDGE_CONFIG_DIR: path.join(world.home, '.config', 'cmux-bridge'),
       SHANNON_UPLOADS_DIR: path.join(world.home, 'uploads'),
+      // Not this Mac's cmux and macOS colors: the defaults (cmux blue).
+      SHANNON_DEFAULTS_DIR: path.join(world.home, 'Library', 'Preferences'),
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   },
