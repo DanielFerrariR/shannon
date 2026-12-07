@@ -159,74 +159,80 @@ class _TabStripState extends State<TabStrip> {
     // Like cmux's tab bar: flat tabs split by hairlines; the selected one
     // has the content's background, open to it below, with a strip in the
     // macOS accent along its top edge and an x to close it.
-    return InkWell(
+    // The tab's fill is Ink on its own transparent Material, so the ripple
+    // shows over the selected tab's background, and the tab still covers
+    // the strip's hairlines.
+    return Material(
       key: key,
-      // The selected tab opens its menu (the Mac's right-click menu).
-      onTap: () =>
-          selected ? showTabActions(context, ws, s) : app.selectSurface(s.id),
-      onLongPress: () => showTabActions(context, ws, s),
-      child: Container(
-        padding: EdgeInsets.only(left: 12, right: selected ? 2 : 12),
-        decoration: BoxDecoration(
-          color: selected ? t.bg : Colors.transparent,
-          border: Border(
-            top: BorderSide(
-              color: selected ? t.macAccent : Colors.transparent,
-              width: 2,
+      type: MaterialType.transparency,
+      child: InkWell(
+        // The selected tab opens its menu (the Mac's right-click menu).
+        onTap: () =>
+            selected ? showTabActions(context, ws, s) : app.selectSurface(s.id),
+        onLongPress: () => showTabActions(context, ws, s),
+        child: Ink(
+          padding: EdgeInsets.only(left: 12, right: selected ? 2 : 12),
+          decoration: BoxDecoration(
+            color: selected ? t.bg : Colors.transparent,
+            border: Border(
+              top: BorderSide(
+                color: selected ? t.macAccent : Colors.transparent,
+                width: 2,
+              ),
+              right: BorderSide(color: t.divider),
             ),
-            right: BorderSide(color: t.divider),
           ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Like cmux: a Claude tab shows Claude's mark instead of the
-            // terminal icon.
-            if (agent?.agentSource?.toLowerCase().contains('claude') ?? false)
-              const ClaudeMark(size: 14)
-            else
-              Icon(
-                surfaceIcon(s.kind),
-                size: 14,
-                color: selected ? t.fg : t.muted,
-              ),
-            const SizedBox(width: 6),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 160),
-              child: Text(
-                s.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 13,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Like cmux: a Claude tab shows Claude's mark instead of the
+              // terminal icon.
+              if (agent?.agentSource?.toLowerCase().contains('claude') ?? false)
+                const ClaudeMark(size: 14)
+              else
+                Icon(
+                  surfaceIcon(s.kind),
+                  size: 14,
                   color: selected ? t.fg : t.muted,
-                  fontWeight: selected ? FontWeight.w600 : null,
                 ),
-              ),
-            ),
-            // On the Mac, a pane with unread notifications gets a ring, and
-            // the panes sit side by side. The phone shows one tab at a time,
-            // so a tab also carries a dot until it is read: system blue,
-            // like cmux's tab bar, which doesn't follow any accent.
-            if (unread && !selected) ...[
               const SizedBox(width: 6),
-              Container(
-                width: 7,
-                height: 7,
-                decoration: BoxDecoration(
-                  color: t.systemBlue,
-                  shape: BoxShape.circle,
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 160),
+                child: Text(
+                  s.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: selected ? t.fg : t.muted,
+                    fontWeight: selected ? FontWeight.w600 : null,
+                  ),
                 ),
               ),
+              // On the Mac, a pane with unread notifications gets a ring, and
+              // the panes sit side by side. The phone shows one tab at a time,
+              // so a tab also carries a dot until it is read: system blue,
+              // like cmux's tab bar, which doesn't follow any accent.
+              if (unread && !selected) ...[
+                const SizedBox(width: 6),
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: t.systemBlue,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ],
+              if (selected)
+                IconButton(
+                  icon: Icon(Icons.close, size: 16, color: t.muted),
+                  tooltip: 'Close tab',
+                  style: kCompactIconButton,
+                  onPressed: () => closeTab(context, s),
+                ),
             ],
-            if (selected)
-              IconButton(
-                icon: Icon(Icons.close, size: 16, color: t.muted),
-                tooltip: 'Close tab',
-                style: kCompactIconButton,
-                onPressed: () => closeTab(context, s),
-              ),
-          ],
+          ),
         ),
       ),
     );
