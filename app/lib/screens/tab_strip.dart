@@ -72,32 +72,41 @@ class _TabStripState extends State<TabStrip> {
         }
       });
     }
-    return Container(
+    // The hairline under the bar runs behind the tabs, so the selected tab,
+    // filled with the content's background, opens onto it as on the Mac.
+    return SizedBox(
       height: 40,
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.divider)),
-      ),
-      child: ListView(
-        scrollDirection: Axis.horizontal,
+      child: Stack(
         children: [
-          for (final s in ws.surfaces)
-            _chip(context, app, t, ws, s, s.id == selected),
-          IconButton(
-            icon: Icon(Icons.add, size: 20, color: t.muted),
-            tooltip: 'New terminal tab',
-            onPressed: () async {
-              try {
-                await app.client.newTerminal(ws.id);
-                await app.refresh();
-                final last = app.selectedWorkspace?.surfaces.lastOrNull;
-                if (last != null) app.selectSurface(last.id);
-              } catch (e) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context)
-                      .showSnackBar(SnackBar(content: Text('$e')));
-                }
-              }
-            },
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Container(height: 1, color: t.divider),
+          ),
+          ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              for (final s in ws.surfaces)
+                _chip(context, app, t, ws, s, s.id == selected),
+              IconButton(
+                icon: Icon(Icons.add, size: 20, color: t.muted),
+                tooltip: 'New terminal tab',
+                onPressed: () async {
+                  try {
+                    await app.client.newTerminal(ws.id);
+                    await app.refresh();
+                    final last = app.selectedWorkspace?.surfaces.lastOrNull;
+                    if (last != null) app.selectSurface(last.id);
+                  } catch (e) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context)
+                          .showSnackBar(SnackBar(content: Text('$e')));
+                    }
+                  }
+                },
+              ),
+            ],
           ),
         ],
       ),
@@ -115,16 +124,17 @@ class _TabStripState extends State<TabStrip> {
     final key = _keys.putIfAbsent(s.id, GlobalKey.new);
     final agent = ws.agentFor(s.id);
     final unread = (app.state?.unreadForSurface(s.id) ?? 0) > 0;
-    // Like cmux's tab bar: flat tabs split by hairlines; the selected one is
-    // filled, with a strip in the macOS accent along its top edge.
+    // Like cmux's tab bar: flat tabs split by hairlines; the selected one
+    // has the content's background, open to it below, with a strip in the
+    // macOS accent along its top edge and an x to close it.
     return InkWell(
       key: key,
       onTap: () => app.selectSurface(s.id),
       onLongPress: () => showTabActions(context, ws, s),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        padding: EdgeInsets.only(left: 12, right: selected ? 2 : 12),
         decoration: BoxDecoration(
-          color: selected ? t.surfaceHigh : Colors.transparent,
+          color: selected ? t.bg : Colors.transparent,
           border: Border(
             top: BorderSide(
               color: selected ? t.macAccent : Colors.transparent,
@@ -175,6 +185,13 @@ class _TabStripState extends State<TabStrip> {
                 ),
               ),
             ],
+            if (selected)
+              IconButton(
+                icon: Icon(Icons.close, size: 16, color: t.muted),
+                tooltip: 'Close tab',
+                visualDensity: VisualDensity.compact,
+                onPressed: () => closeTab(context, s),
+              ),
           ],
         ),
       ),
@@ -272,13 +289,34 @@ Future<void> showTabActions(
       }
       return;
     } else if (action == 'close') {
-      final ok = await confirm(
-        context,
-        'Close "${s.title}"?',
-        'This closes the tab on the Mac too, ending anything running in it.',
-      );
-      if (ok) await app.client.closeSurface(s.id);
+      await _confirmClose(context, app, s);
     }
+    await app.refresh();
+  } catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+}
+
+Future<void> _confirmClose(
+  BuildContext context,
+  AppState app,
+  SurfaceInfo s,
+) async {
+  final ok = await confirm(
+    context,
+    'Close "${s.title}"?',
+    'This closes the tab on the Mac too, ending anything running in it.',
+  );
+  if (ok) await app.client.closeSurface(s.id);
+}
+
+/// The selected tab's x, as on the Mac; it asks first.
+Future<void> closeTab(BuildContext context, SurfaceInfo s) async {
+  final app = AppStateScope.read(context);
+  try {
+    await _confirmClose(context, app, s);
     await app.refresh();
   } catch (e) {
     if (context.mounted) {
