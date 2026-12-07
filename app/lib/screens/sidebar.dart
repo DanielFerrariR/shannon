@@ -318,8 +318,11 @@ class _GroupHeader extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(0, 6, 10, 6),
             child: Row(
               children: [
+                // Its own target (it folds; the row opens the group's
+                // workspace). A circle that fits the row: a bigger one is
+                // clipped at the top and bottom into a squarish patch.
                 InkResponse(
-                  radius: 18,
+                  radius: 14,
                   onTap: () => app.toggleGroup(group),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 6),
