@@ -54,8 +54,10 @@ a new ADR.
 
 Every push to `main` builds a signed APK (GitHub release) and an app bundle
 (workflow artifact, uploaded to Play by hand), unless only docs changed.
-iOS builds are archived in Xcode and uploaded by hand (ADR-0009). A change to `bridge/` also needs the
-tap formula bumped to the new tag.
+iOS builds are archived in Xcode and uploaded by hand (ADR-0009), after
+`scripts/ios-version.sh` gives them the latest release's version. A version
+sent to a store gets its notes in `docs/release-notes/{version}.txt`. A
+change to `bridge/` also needs the tap formula bumped to the new tag.
 
 ## Testing on a device
 

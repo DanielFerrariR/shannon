@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs every check CI runs before a release: the bridge (syntax, tests,
 # oxlint), the app (format, analyze, Shannon's own lints, unused
-# dependencies, dead code, tests) and the lints package's own tests. Run it
+# dependencies, dead code, tests) and the lints package's own tests, plus
+# the store release notes. Run it
 # before pushing to main, since every push releases.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -10,6 +11,9 @@ echo "== Bridge"
 cd "$root/bridge"
 [ -d node_modules ] || npm ci --silent
 npm run -s check
+
+echo "== Release notes"
+node "$root/scripts/check-release-notes.mjs"
 
 echo "== App"
 cd "$root/app"

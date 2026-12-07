@@ -89,9 +89,11 @@ A terminal is never resized from the phone: it is re-wrapped on the phone
 
 - `packages/shannon_lints`: Shannon's own size and Material lints.
 - `docs/adr/`: why things are the way they are. `docs/play-listing.md`:
-  store text. `PRIVACY.md`: what data goes where.
+  store text; `docs/release-notes/`: what's new per store version.
+  `PRIVACY.md`: what data goes where.
 - `.github/workflows/release.yml`: checks, APK release, Play bundle. iOS
-  is archived in Xcode by hand (ADR-0009).
+  is archived in Xcode by hand (ADR-0009), versioned by
+  `scripts/ios-version.sh`.
 - Homebrew formula: `DanielFerrariR/homebrew-tap`, `Formula/shannon-bridge.rb`.
 
 ## Stack

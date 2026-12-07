@@ -1,0 +1,6 @@
+<en-US>
+• Type / for slash commands and skills, and @ for project files, as on the Mac.
+• Attach photos (camera or gallery) and files. They're saved on your Mac for Claude to read.
+• The jump-to-bottom button no longer stays up at the end of a chat.
+These need the latest bridge: on the Mac, run brew upgrade shannon-bridge, then shannon-bridge restart.
+</en-US>
