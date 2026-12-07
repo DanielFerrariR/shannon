@@ -26,6 +26,7 @@ class InputBar extends StatefulWidget {
     super.key,
     required this.surfaceId,
     this.asking = false,
+    this.menuOptions,
     this.onSent,
   });
 
@@ -33,6 +34,9 @@ class InputBar extends StatefulWidget {
 
   /// Claude is showing a menu or question: offer the quick replies.
   final bool asking;
+
+  /// How many numbered options the question has, if it could be read.
+  final int? menuOptions;
   final VoidCallback? onSent;
 
   @override
@@ -520,6 +524,7 @@ class _InputBarState extends State<InputBar> {
               )
             else if (online && widget.asking)
               QuickReplies(
+                options: widget.menuOptions,
                 onText: (t) => unawaited(_sendRaw(t)),
                 onKey: (k) => unawaited(_sendKey(k)),
               ),

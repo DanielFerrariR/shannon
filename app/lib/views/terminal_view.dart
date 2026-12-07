@@ -398,6 +398,7 @@ class _TerminalTabState extends State<TerminalTab>
         InputBar(
           surfaceId: widget.surface.id,
           asking: claudeIsAsking(_inputState),
+          menuOptions: _menuOptions(),
           onSent: () {
             Future.delayed(const Duration(milliseconds: 120), _tick);
           },
@@ -576,26 +577,41 @@ class _TerminalTabState extends State<TerminalTab>
     );
   }
 
+  /// The numbered options of the question Claude is showing, read from the
+  /// screen; null when not asking or none can be read.
+  int? _menuOptions() {
+    final grid = _grid;
+    if (grid == null || !claudeIsAsking(_inputState)) return null;
+    final theme = CmuxTheme.of(context);
+    return menuOptionCount(
+      claudeLiveBlock(
+        gridRunRows(_screenOnly(grid), theme.terminal, _fontSize),
+      ),
+    );
+  }
+
   /// The live part of the Claude screen under the conversation: the spinner
   /// or "done" line, the ❯ input box with any draft, and the status lines.
   /// When Claude asks something (permission prompt, menu), the bottom of the
   /// screen instead, with an attention border.
+  /// The visible screen of [grid], without its scrollback.
+  static RenderGrid _screenOnly(RenderGrid grid) => RenderGrid(
+    columns: grid.columns,
+    rows: grid.rows,
+    spans: grid.spans,
+    styles: grid.styles,
+    cursor: grid.cursor,
+    theme: grid.theme,
+    foreground: grid.foreground,
+    background: grid.background,
+    scrollbackSpans: const [],
+    scrollbackRows: 0,
+    renderRevision: grid.renderRevision,
+    activeScreen: grid.activeScreen,
+  );
+
   Widget _liveArea(ThemeController theme, RenderGrid grid, Size size) {
-    final screenOnly = RenderGrid(
-      columns: grid.columns,
-      rows: grid.rows,
-      spans: grid.spans,
-      styles: grid.styles,
-      cursor: grid.cursor,
-      theme: grid.theme,
-      foreground: grid.foreground,
-      background: grid.background,
-      scrollbackSpans: const [],
-      scrollbackRows: 0,
-      renderRevision: grid.renderRevision,
-      activeScreen: grid.activeScreen,
-    );
-    final screen = gridRunRows(screenOnly, theme.terminal, _fontSize);
+    final screen = gridRunRows(_screenOnly(grid), theme.terminal, _fontSize);
     // Shown as it is: the input box, or whatever dialog Claude shows.
     final asking = claudeIsAsking(_inputState);
     final block = claudeLiveBlock(screen);

@@ -435,3 +435,17 @@ List<List<TerminalRun>> claudeLiveBlock(List<List<TerminalRun>> screenRows) {
   }
   return out;
 }
+
+/// How many numbered options the menu in Claude's live block offers
+/// (`❯ 1. Yes`, `  2. No`…): the longest run 1, 2, 3… found in order, so a
+/// stray "2." in a description doesn't count. Null when there is no menu.
+int? menuOptionCount(List<List<TerminalRun>> liveBlock) {
+  var next = 1;
+  for (final row in liveBlock) {
+    final m = _menuOption.firstMatch(row.map((r) => r.text).join());
+    if (m != null && int.parse(m[1]!) == next) next++;
+  }
+  return next > 1 ? next - 1 : null;
+}
+
+final _menuOption = RegExp(r'^[\s│]*(?:❯\s*)?(\d)\.\s+\S');

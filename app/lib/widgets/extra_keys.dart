@@ -159,7 +159,16 @@ class ExtraKeysBar extends StatelessWidget {
 
 /// One-tap answers for when Claude waits on a menu or a yes/no question.
 class QuickReplies extends StatelessWidget {
-  const QuickReplies({super.key, required this.onText, required this.onKey});
+  const QuickReplies({
+    super.key,
+    this.options,
+    required this.onText,
+    required this.onKey,
+  });
+
+  /// The question's numbered options, read from the screen. Unknown, it
+  /// offers 1 to 5 and y/n.
+  final int? options;
 
   /// Types text into the terminal.
   final void Function(String text) onText;
@@ -171,11 +180,11 @@ class QuickReplies extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = CmuxTheme.of(context);
     final replies = <(String, void Function())>[
-      ('1', () => onText('1')),
-      ('2', () => onText('2')),
-      ('3', () => onText('3')),
-      ('y', () => onText('y')),
-      ('n', () => onText('n')),
+      for (var i = 1; i <= (options ?? 5); i++) ('$i', () => onText('$i')),
+      if (options == null) ...[
+        ('y', () => onText('y')),
+        ('n', () => onText('n')),
+      ],
       ('Enter', () => onKey('enter')),
       ('Esc', () => onKey('escape')),
       ('⇧Tab', () => onKey('shift+tab')),

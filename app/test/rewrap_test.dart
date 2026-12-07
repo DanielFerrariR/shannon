@@ -213,4 +213,47 @@ void main() {
       ],
     );
   });
+
+  group('menuOptionCount', () {
+    int? count(List<String> rows) =>
+        menuOptionCount([for (final r in rows) _plainRow(r)]);
+
+    test('counts a permission prompt', () {
+      expect(
+        count([
+          ' Do you want to proceed?',
+          ' ❯ 1. Yes',
+          '   2. Yes, and don\'t ask again',
+          '   3. No, and tell Claude what to do differently (esc)',
+        ]),
+        3,
+      );
+    });
+
+    test('counts past 3, whichever option is selected', () {
+      expect(
+        count([
+          '│ Which library?',
+          '│   1. Riverpod',
+          '│      State management',
+          '│   2. Bloc',
+          '│ ❯ 3. Provider',
+          '│   4. GetX',
+          '│   5. Type something.',
+        ]),
+        5,
+      );
+    });
+
+    test('ignores a number out of order in a description', () {
+      expect(
+        count([' ❯ 1. Plan A', '      3. steps, roughly', '   2. Plan B']),
+        2,
+      );
+    });
+
+    test('is null without a menu', () {
+      expect(count([' ❯ fix the 2. item', ' ? for shortcuts']), isNull);
+    });
+  });
 }
