@@ -1,0 +1,4 @@
+<en-US>
+• A running agent's whole status line is in cmux's accent, as on the Mac, not just its icon.
+• The compose box's one-line field lines up with the round buttons, and the attach button stays beside Send.
+</en-US>
