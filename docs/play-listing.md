@@ -16,7 +16,7 @@ Source text for the Play Console store listing and its app-content forms. Edit i
 >
 > WHAT YOU CAN DO
 > • Read Claude Code sessions as a chat, and reply or send it new tasks.
-> • Answer the agent's questions with quick-reply chips (1, 2, 3, y, n, Esc, ⇧Tab).
+> • Answer the agent's questions with quick-reply chips (1, 2, 3, y, n, Enter, Esc, ⇧Tab).
 > • Type / to pick a slash command or skill, and @ to pick a file from the project, as on the Mac. Keep your own snippets in the / palette.
 > • Attach photos from the camera or gallery, and files: they're saved on your Mac and Claude reads them from there.
 > • Use your terminals with a full key row, and fit a terminal to the phone's screen when you need to.
