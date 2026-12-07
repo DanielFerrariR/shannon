@@ -4,7 +4,7 @@ Source text for the Play Console store listing and its app-content forms. Edit i
 
 ## Store listing
 
-**App name** (30 max): Shannon
+**App name** (30 max): Shannon: Remote Terminal
 
 **Short description** (80 max):
 
