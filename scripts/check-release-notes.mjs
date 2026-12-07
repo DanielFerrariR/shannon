@@ -18,7 +18,9 @@ for (const name of fs.readdirSync(dir).sort()) {
     fail('name it {version}.txt, e.g. 1.0.23.txt');
     continue;
   }
-  const m = fs.readFileSync(path.join(dir, name), 'utf8').match(/^<en-US>\n([\s\S]*?)\n<\/en-US>\n?$/);
+  const m = fs
+    .readFileSync(path.join(dir, name), 'utf8')
+    .match(/^<en-US>\n([\s\S]*?)\n<\/en-US>\n?$/);
   if (!m) {
     fail('must be a single <en-US> … </en-US> block');
     continue;

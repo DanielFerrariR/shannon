@@ -16,7 +16,8 @@ import { execFileSync } from 'node:child_process';
 const HOME = os.homedir();
 const CLAUDE_DIR = path.join(HOME, '.claude');
 
-const UPLOADS_DIR = process.env.SHANNON_UPLOADS_DIR || path.join(HOME, '.local', 'share', 'shannon', 'uploads');
+const UPLOADS_DIR =
+  process.env.SHANNON_UPLOADS_DIR || path.join(HOME, '.local', 'share', 'shannon', 'uploads');
 export const UPLOAD_LIMIT = 25 * 1024 * 1024;
 const UPLOAD_KEEP_DAYS = 30;
 const MAX_FILES = 20000;
@@ -100,7 +101,9 @@ function readHead(file, bytes = 8192) {
 }
 
 function oneLine(s, max = 160) {
-  const t = String(s || '').replace(/\s+/g, ' ').trim();
+  const t = String(s || '')
+    .replace(/\s+/g, ' ')
+    .trim();
   return t.length > max ? t.slice(0, max - 1) + '…' : t;
 }
 
@@ -144,7 +147,11 @@ function commandsIn(dir, source, prefix = '') {
           const body = readHead(full, 1024).replace(/^---[\s\S]*?---/, '');
           description = body.split('\n').find((l) => l.trim()) || '';
         }
-        out.push({ name: prefix + (ns ? `${ns}:${base}` : base), description: oneLine(description), source });
+        out.push({
+          name: prefix + (ns ? `${ns}:${base}` : base),
+          description: oneLine(description),
+          source,
+        });
       }
     }
   };
@@ -163,13 +170,15 @@ function readJson(file) {
 /** Skills and commands of the plugins enabled in the user's settings. */
 function pluginCommands() {
   const enabled = readJson(path.join(CLAUDE_DIR, 'settings.json'))?.enabledPlugins || {};
-  const installed = readJson(path.join(CLAUDE_DIR, 'plugins', 'installed_plugins.json'))?.plugins || {};
+  const installed =
+    readJson(path.join(CLAUDE_DIR, 'plugins', 'installed_plugins.json'))?.plugins || {};
   const out = [];
   for (const [key, installs] of Object.entries(installed)) {
     if (enabled[key] !== true) continue;
     const dir = Array.isArray(installs) ? installs[0]?.installPath : installs?.installPath;
     if (typeof dir !== 'string') continue;
-    const plugin = readJson(path.join(dir, '.claude-plugin', 'plugin.json'))?.name || key.split('@')[0];
+    const plugin =
+      readJson(path.join(dir, '.claude-plugin', 'plugin.json'))?.name || key.split('@')[0];
     out.push(...skillsIn(path.join(dir, 'skills'), plugin, `${plugin}:`));
     out.push(...commandsIn(path.join(dir, 'commands'), plugin, `${plugin}:`));
   }
@@ -197,7 +206,20 @@ export function listCommands(cwd) {
 // "@" files
 // ---------------------------------------------------------------------------
 
-const SKIP_DIRS = new Set(['.git', 'node_modules', '.build', 'build', 'dist', 'Pods', '.dart_tool', '.next', 'DerivedData', '__pycache__', '.venv', 'venv']);
+const SKIP_DIRS = new Set([
+  '.git',
+  'node_modules',
+  '.build',
+  'build',
+  'dist',
+  'Pods',
+  '.dart_tool',
+  '.next',
+  'DerivedData',
+  '__pycache__',
+  '.venv',
+  'venv',
+]);
 
 /** Folders above the files, so "@app/" can be picked too. */
 function withDirs(files) {
@@ -225,12 +247,16 @@ export function listFiles(cwd) {
   }
   if (!st.isDirectory()) return { files: [], truncated: false };
   try {
-    const out = execFileSync('git', ['-C', cwd, 'ls-files', '--cached', '--others', '--exclude-standard', '-z'], {
-      encoding: 'utf8',
-      timeout: 5000,
-      maxBuffer: 64 * 1024 * 1024,
-      stdio: ['ignore', 'pipe', 'ignore'],
-    });
+    const out = execFileSync(
+      'git',
+      ['-C', cwd, 'ls-files', '--cached', '--others', '--exclude-standard', '-z'],
+      {
+        encoding: 'utf8',
+        timeout: 5000,
+        maxBuffer: 64 * 1024 * 1024,
+        stdio: ['ignore', 'pipe', 'ignore'],
+      },
+    );
     const files = [...new Set(out.split('\0').filter(Boolean))];
     const truncated = files.length > MAX_FILES;
     return { files: withDirs(files.slice(0, MAX_FILES)), truncated };
@@ -266,9 +292,16 @@ export function listFiles(cwd) {
 /** A file name safe on the command line: no spaces, no leading dot or @. */
 export function safeName(name) {
   const base = path.basename(String(name || 'file'));
-  const ext = path.extname(base).toLowerCase().replace(/[^.a-z0-9]/g, '').slice(0, 10);
+  const ext = path
+    .extname(base)
+    .toLowerCase()
+    .replace(/[^.a-z0-9]/g, '')
+    .slice(0, 10);
   let stem = base.slice(0, base.length - path.extname(base).length);
-  stem = stem.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[-.]+|[-.]+$/g, '').slice(0, 60);
+  stem = stem
+    .replace(/[^A-Za-z0-9._-]+/g, '-')
+    .replace(/^[-.]+|[-.]+$/g, '')
+    .slice(0, 60);
   return (stem || 'file') + ext;
 }
 

@@ -6,7 +6,6 @@
   "packageManager": "pnpm@10.33.0",
   "scripts": {
     "prepare": "git rev-parse --git-dir > /dev/null 2>&1 && lefthook install || true",
-    "check": "bash scripts/check.sh",
     "mock": "node mock/serve.mjs",
     "mock:web": "node mock/serve.mjs --web",
     "dev": "adb reverse tcp:7801 tcp:7801 || true; cd app && flutter run --dart-define-from-file=env.dev.json",
@@ -21,11 +20,21 @@
     "store:push:dry-run": "node scripts/store-push.mjs --dry-run",
     "release:android": "node scripts/release-android.mjs",
     "sync:ios": "bash scripts/sync-ios-version.sh",
-    "knip": "knip"
+    "knip": "knip",
+    "check": "bash scripts/check.sh",
+    "check:bridge": "pnpm --dir bridge -s check",
+    "format:js": "oxfmt bridge mock store scripts",
+    "check:format-js": "oxfmt --check bridge mock store scripts",
+    "check:release-notes": "node scripts/check-release-notes.mjs",
+    "analyze:app": "cd app && dart format --output=none --set-exit-if-changed lib test && flutter analyze && dart run shannon_lints && dart run dependency_validator",
+    "check:app-dead": "cd app && (dart run undead --mode=closed-app --fail-on-undead >/dev/null || (dart run undead --mode=closed-app; exit 1))",
+    "test:app": "cd app && flutter test",
+    "check:lints": "cd packages/shannon_lints && dart pub get >/dev/null && dart analyze && dart test"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
     "knip": "^6.53.0",
-    "lefthook": "^2.3.2"
+    "lefthook": "^2.3.2",
+    "oxfmt": "^0.82.0"
   }
 }

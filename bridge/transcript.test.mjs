@@ -49,7 +49,10 @@ test('shows a plan and whether it was approved', () => {
 });
 
 test('leaves out subagent entries unless asked for them', () => {
-  const text = jsonl({ ...assistant({ type: 'text', text: 'from a subagent' }), isSidechain: true });
+  const text = jsonl({
+    ...assistant({ type: 'text', text: 'from a subagent' }),
+    isSidechain: true,
+  });
   assert.equal(parseTranscript(text).length, 0);
   assert.equal(parseTranscript(text, { sidechain: true }).length, 1);
 });

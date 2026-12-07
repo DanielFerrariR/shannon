@@ -17,7 +17,8 @@ const root = path.join(here, '..');
 const readme = process.argv.includes('--readme');
 
 const BRAND = { bg: '#141414', bg2: '#262321', text: '#F5F2EF', accent: '#E8925A' };
-const dataUrl = (file, type = 'image/png') => `data:${type};base64,${fs.readFileSync(file).toString('base64')}`;
+const dataUrl = (file, type = 'image/png') =>
+  `data:${type};base64,${fs.readFileSync(file).toString('base64')}`;
 const FONT = dataUrl(path.join(here, 'fonts', 'DejaVuSans-Bold.ttf'), 'font/ttf');
 const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const rawShot = (device, i, scene) =>
@@ -105,7 +106,9 @@ async function sampleBars(page) {
 
 async function render(browser, html, { width, height }, out) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
-  await page.setContent(`<!DOCTYPE html><html><head><meta charset="utf-8"><style>${PAGE_CSS}</style></head><body style="width:${width}px;height:${height}px">${html}</body></html>`);
+  await page.setContent(
+    `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${PAGE_CSS}</style></head><body style="width:${width}px;height:${height}px">${html}</body></html>`,
+  );
   await page.evaluate(() => document.fonts.ready);
   await sampleBars(page);
   fs.mkdirSync(path.dirname(out), { recursive: true });
@@ -156,7 +159,12 @@ try {
       if (!fs.existsSync(shot)) throw new Error(`missing ${shot}: run pnpm store:capture`);
       const name = `${String(i + 1).padStart(2, '0')}-${scene.id}.png`;
       if (!readme) {
-        await render(browser, plate(device, scene, shot), device.out, path.join(here, 'out', device.id, name));
+        await render(
+          browser,
+          plate(device, scene, shot),
+          device.out,
+          path.join(here, 'out', device.id, name),
+        );
       } else if (device.id === 'play') {
         const w = 560;
         const d = { width: w + 40, height: Math.round((w / device.width) * device.height) + 60 };

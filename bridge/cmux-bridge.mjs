@@ -27,6 +27,8 @@ import { SocketConnection, SocketPool } from './cmux-socket.mjs';
 import * as socket from './cmux-socket.mjs';
 import * as transcript from './transcript.mjs';
 import { ALLOWED_METHODS } from './allowlist.mjs';
+import { httpError, num } from './http-errors.mjs';
+import { macBrowser } from './mac-browser.mjs';
 import {
   findTailscaleIPv4,
   isTailnetAddress,
@@ -46,14 +48,17 @@ const args = parseArgs(process.argv.slice(2));
 const SOCKET_PATH = resolveSocketPath(args);
 const TOKEN = resolveToken();
 const PORT = Number(args.port || process.env.CMUX_BRIDGE_PORT || 7799);
-const ALLOW_NON_TAILNET = args['allow-non-tailnet'] === 'true' || process.env.CMUX_BRIDGE_ALLOW_NON_TAILNET === '1';
+const ALLOW_NON_TAILNET =
+  args['allow-non-tailnet'] === 'true' || process.env.CMUX_BRIDGE_ALLOW_NON_TAILNET === '1';
 
 socket.configure({ socketPath: SOCKET_PATH, password: resolveSocketPassword, log });
 const pool = new SocketPool(4);
 const cmux = (method, params, timeoutMs) => pool.call(method, params, timeoutMs);
 
+const macBrowserAction = macBrowser(cmux);
 const phoneBrowser = new PhoneBrowser({
-  macUrl: async (surfaceId) => (await cmux('browser.url.get', { surface_id: surfaceId }))?.url ?? null,
+  macUrl: async (surfaceId) =>
+    (await cmux('browser.url.get', { surface_id: surfaceId }))?.url ?? null,
   log,
 });
 for (const sig of ['SIGTERM', 'SIGINT']) {
@@ -75,9 +80,19 @@ function noteTheme(result) {
   const grid = result && result.render_grid;
   if (!grid || !grid.terminal_theme) return;
   const t = grid.terminal_theme;
-  const key = JSON.stringify([t.background, t.foreground, t.cursor, (t.palette || []).slice(0, 16)]);
+  const key = JSON.stringify([
+    t.background,
+    t.foreground,
+    t.cursor,
+    (t.palette || []).slice(0, 16),
+  ]);
   if (!theme || theme.key !== key) {
-    theme = { key, revision: grid.terminal_theme_revision ?? null, theme: t, updated_at: new Date().toISOString() };
+    theme = {
+      key,
+      revision: grid.terminal_theme_revision ?? null,
+      theme: t,
+      updated_at: new Date().toISOString(),
+    };
     broadcast('theme', { theme: t, revision: theme.revision });
   }
 }
@@ -162,7 +177,8 @@ async function handleEvent(frame) {
     const id = frame.payload && frame.payload.notification_id;
     if (!id || recentNotificationIds.has(id)) return;
     recentNotificationIds.add(id);
-    if (recentNotificationIds.size > 500) recentNotificationIds.delete(recentNotificationIds.values().next().value);
+    if (recentNotificationIds.size > 500)
+      recentNotificationIds.delete(recentNotificationIds.values().next().value);
     // The event stream redacts title/body; fetch the full record.
     let n = null;
     try {
@@ -182,7 +198,11 @@ async function handleEvent(frame) {
       created_at: n?.created_at ?? frame.occurred_at,
     });
   } else if (name.startsWith('notification.')) {
-    broadcast('notification_state', { name, workspace_id: frame.workspace_id ?? null, surface_id: frame.surface_id ?? null });
+    broadcast('notification_state', {
+      name,
+      workspace_id: frame.workspace_id ?? null,
+      surface_id: frame.surface_id ?? null,
+    });
   }
 }
 
@@ -206,7 +226,9 @@ async function surfaceCwd(surfaceId) {
   try {
     const data = JSON.parse(fs.readFileSync(transcript.CLAUDE_SESSIONS_FILE, 'utf8'));
     const want = String(found.surface.surface_id || surfaceId).toUpperCase();
-    const active = Object.entries(data.activeSessionsBySurface || {}).find(([k]) => k.toUpperCase() === want)?.[1];
+    const active = Object.entries(data.activeSessionsBySurface || {}).find(
+      ([k]) => k.toUpperCase() === want,
+    )?.[1];
     const sessionId = typeof active === 'string' ? active : active?.sessionId;
     const cwd = sessionId ? data.sessions?.[sessionId]?.cwd : null;
     if (typeof cwd === 'string' && path.isAbsolute(cwd)) return cwd;
@@ -272,7 +294,12 @@ async function readMarkdown(surfaceId) {
   if (!MARKDOWN_EXT.has(path.extname(p).toLowerCase())) throw httpError(403, 'not a markdown file');
   const st = fs.statSync(p);
   if (st.size > 2 * 1024 * 1024) throw httpError(413, 'file too large');
-  return { path: homeShort(p), title: found.surface.title, mtime_ms: st.mtimeMs, content: fs.readFileSync(p, 'utf8') };
+  return {
+    path: homeShort(p),
+    title: found.surface.title,
+    mtime_ms: st.mtimeMs,
+    content: fs.readFileSync(p, 'utf8'),
+  };
 }
 
 /** A path under the home folder as ~/…, the way the phone shows it. */
@@ -281,98 +308,16 @@ function homeShort(p) {
   return p === home || p.startsWith(home + path.sep) ? '~' + p.slice(home.length) : p;
 }
 
-function browserScript(body) {
-  return `(()=>{try{${body}}catch(e){return JSON.stringify({error:String(e)})}})()`;
-}
-
-async function browserEval(surfaceId, body) {
-  const r = await cmux('browser.eval', { surface_id: surfaceId, script: browserScript(body) }, 10000);
-  if (typeof r?.value === 'string') {
-    try {
-      return JSON.parse(r.value);
-    } catch {
-      return r.value;
-    }
-  }
-  return r?.value ?? null;
-}
-
-async function browserShot(surfaceId) {
-  const [shot, metrics] = await Promise.all([
-    cmux('browser.screenshot', { surface_id: surfaceId }, 15000),
-    browserEval(
-      surfaceId,
-      'return JSON.stringify({w:innerWidth,h:innerHeight,dpr:devicePixelRatio,sx:scrollX,sy:scrollY,title:document.title,url:location.href})',
-    ).catch(() => null),
-  ]);
-  // cmux writes each screenshot to a temp file too; remove ours so polling doesn't pile them up.
-  if (shot?.path && /cmux-browser-screenshots/.test(shot.path)) fs.rm(shot.path, { force: true }, () => {});
-  let url = metrics?.url || null;
-  if (!url) {
-    try {
-      url = (await cmux('browser.url.get', { surface_id: surfaceId }))?.url ?? null;
-    } catch {
-      /* ignore */
-    }
-  }
-  return {
-    png_base64: shot?.png_base64 ?? null,
-    url,
-    title: metrics?.title ?? null,
-    css_width: metrics?.w ?? null,
-    css_height: metrics?.h ?? null,
-    device_pixel_ratio: metrics?.dpr ?? null,
-  };
-}
-
-function num(v, name) {
-  const n = Number(v);
-  if (!Number.isFinite(n)) throw httpError(400, `invalid ${name}`);
-  return n;
-}
-
-async function browserTap(surfaceId, x, y) {
-  x = num(x, 'x');
-  y = num(y, 'y');
-  return browserEval(
-    surfaceId,
-    `const e=document.elementFromPoint(${x},${y});if(!e)return JSON.stringify({hit:null});` +
-      `const t=e.closest('a,button,input,textarea,select,label,summary,[role=button],[onclick],[tabindex]')||e;` +
-      `if(t.focus)t.focus();t.click();return JSON.stringify({hit:t.tagName})`,
-  );
-}
-
-async function browserScroll(surfaceId, dx, dy) {
-  dx = num(dx ?? 0, 'dx');
-  dy = num(dy ?? 0, 'dy');
-  return browserEval(surfaceId, `scrollBy(${dx},${dy});return JSON.stringify({sx:scrollX,sy:scrollY})`);
-}
-
-async function browserType(surfaceId, text) {
-  if (typeof text !== 'string') throw httpError(400, 'text required');
-  const t = JSON.stringify(text);
-  return browserEval(
-    surfaceId,
-    `const e=document.activeElement;if(!e||e===document.body)return JSON.stringify({typed:false});` +
-      `if(e.isContentEditable){document.execCommand('insertText',false,${t});}` +
-      `else if('value' in e){const s=e.selectionStart??e.value.length,en=e.selectionEnd??e.value.length;` +
-      `e.value=e.value.slice(0,s)+${t}+e.value.slice(en);e.selectionStart=e.selectionEnd=s+${t}.length;` +
-      `e.dispatchEvent(new Event('input',{bubbles:true}));}` +
-      `return JSON.stringify({typed:true})`,
-  );
-}
-
 // ---------------------------------------------------------------------------
 // HTTP server
 // ---------------------------------------------------------------------------
 
-function httpError(status, message) {
-  return Object.assign(new Error(message), { status });
-}
-
 function sendJson(res, status, obj) {
   const body = JSON.stringify(obj);
-  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+  });
   res.end(body);
 }
 
@@ -500,24 +445,13 @@ async function readState() {
   };
 }
 
-/** POST /browser/*: drives the Mac's own browser tab. */
+/** POST /browser/*: drives the Mac's own browser tab (see mac-browser.mjs). */
 async function browserAction(p, body) {
   const sid = body.surface_id;
   if (typeof sid !== 'string' || !sid) throw httpError(400, 'surface_id required');
   const found = await findSurface(sid);
   if (!found || found.surface.kind !== 'browser') throw httpError(404, 'browser surface not found');
-  switch (p) {
-    case '/browser/shot':
-      return browserShot(sid);
-    case '/browser/tap':
-      return browserTap(sid, body.x, body.y);
-    case '/browser/scroll':
-      return browserScroll(sid, body.dx, body.dy);
-    case '/browser/type':
-      return browserType(sid, body.text);
-    default:
-      throw httpError(404, 'unknown browser action');
-  }
+  return macBrowserAction(p, sid, body);
 }
 
 /** POST /phone-browser/*: the phone's own phone-sized copy of a browser tab (see phone-browser.mjs). */
@@ -548,25 +482,68 @@ async function phoneBrowserAction(p, body) {
   }
 }
 
+/** GET /health: whether cmux answers, and this Mac's name. */
+async function health() {
+  let cmuxOk = false;
+  try {
+    cmuxOk = !!(await cmux('system.ping', {}, 3000))?.pong;
+  } catch {
+    /* report below */
+  }
+  return { cmux: cmuxOk, host: os.hostname() };
+}
+
+/** POST /window/shot: the whole cmux window, as a JPEG. */
+async function windowShot() {
+  const r = await cmux(
+    'window.screenshot',
+    { format: 'jpg', quality: 0.7, max_width: 1600 },
+    15000,
+  );
+  let b64 = r?.png_base64 || r?.jpg_base64 || r?.image_base64 || r?.base64 || null;
+  const file = r?.path || r?.out || null;
+  if (!b64 && file && fs.existsSync(file)) {
+    b64 = fs.readFileSync(file).toString('base64');
+  }
+  if (file && file.startsWith(os.tmpdir())) fs.rm(file, { force: true }, () => {});
+  return { image_base64: b64 };
+}
+
+/** GET /events: the server-sent event stream, until the phone goes away. */
+function openEvents(req, res) {
+  res.writeHead(200, {
+    'content-type': 'text/event-stream',
+    'cache-control': 'no-store',
+    connection: 'keep-alive',
+    'x-accel-buffering': 'no',
+  });
+  res.write(
+    `event: hello\ndata: ${JSON.stringify({ version: VERSION, theme: theme?.theme ?? null })}\n\n`,
+  );
+  sseClients.add(res);
+  const ping = setInterval(() => res.write(`event: ping\ndata: {}\n\n`), 20000);
+  req.on('close', () => {
+    clearInterval(ping);
+    sseClients.delete(res);
+  });
+}
+
 async function route(req, res) {
   const url = new URL(req.url, 'http://bridge');
   const p = url.pathname;
 
   if (p === '/health' && req.method === 'GET') {
-    let cmuxOk = false;
-    try {
-      cmuxOk = !!(await cmux('system.ping', {}, 3000))?.pong;
-    } catch {
-      /* report below */
-    }
-    return sendJson(res, 200, { ok: true, version: VERSION, cmux: cmuxOk, host: os.hostname() });
+    return sendJson(res, 200, { ok: true, version: VERSION, ...(await health()) });
   }
 
   if (p === '/rpc' && req.method === 'POST') {
     const body = await readBody(req);
     const method = body.method;
     if (typeof method !== 'string' || !ALLOWED_METHODS.has(method)) {
-      return sendJson(res, 403, { ok: false, error: { code: 'forbidden', message: `method not allowed: ${method}` } });
+      return sendJson(res, 403, {
+        ok: false,
+        error: { code: 'forbidden', message: `method not allowed: ${method}` },
+      });
     }
     const params = body.params && typeof body.params === 'object' ? body.params : {};
     const result = await cmux(method, params, method === 'terminal.replay' ? 10000 : 15000);
@@ -580,7 +557,10 @@ async function route(req, res) {
 
   if (p === '/theme' && req.method === 'GET') {
     if (!theme || url.searchParams.get('refresh') === '1') await refreshThemeFromAnyTerminal();
-    return sendJson(res, 200, { ok: true, result: { theme: theme?.theme ?? null, revision: theme?.revision ?? null } });
+    return sendJson(res, 200, {
+      ok: true,
+      result: { theme: theme?.theme ?? null, revision: theme?.revision ?? null },
+    });
   }
 
   if (p === '/markdown' && req.method === 'GET') {
@@ -592,13 +572,23 @@ async function route(req, res) {
   if (p === '/transcript' && req.method === 'GET') {
     const sid = url.searchParams.get('surface_id');
     if (!sid) throw httpError(400, 'surface_id required');
-    return sendJson(res, 200, { ok: true, result: await readTranscript(sid, url.searchParams.get('since'), url.searchParams.get('agent')) });
+    return sendJson(res, 200, {
+      ok: true,
+      result: await readTranscript(
+        sid,
+        url.searchParams.get('since'),
+        url.searchParams.get('agent'),
+      ),
+    });
   }
 
   if (p === '/complete' && req.method === 'GET') {
     const sid = url.searchParams.get('surface_id');
     if (!sid) throw httpError(400, 'surface_id required');
-    return sendJson(res, 200, { ok: true, result: await completions(sid, url.searchParams.get('kind')) });
+    return sendJson(res, 200, {
+      ok: true,
+      result: await completions(sid, url.searchParams.get('kind')),
+    });
   }
 
   // Attachments from the phone: the body is the file itself.
@@ -630,36 +620,17 @@ async function route(req, res) {
   }
 
   if (p.startsWith('/phone-browser/') && req.method === 'POST') {
-    return sendJson(res, 200, { ok: true, result: await phoneBrowserAction(p, await readBody(req)) });
+    return sendJson(res, 200, {
+      ok: true,
+      result: await phoneBrowserAction(p, await readBody(req)),
+    });
   }
 
   if (p === '/window/shot' && req.method === 'POST') {
-    const r = await cmux('window.screenshot', { format: 'jpg', quality: 0.7, max_width: 1600 }, 15000);
-    let b64 = r?.png_base64 || r?.jpg_base64 || r?.image_base64 || r?.base64 || null;
-    const file = r?.path || r?.out || null;
-    if (!b64 && file && fs.existsSync(file)) {
-      b64 = fs.readFileSync(file).toString('base64');
-    }
-    if (file && file.startsWith(os.tmpdir())) fs.rm(file, { force: true }, () => {});
-    return sendJson(res, 200, { ok: true, result: { image_base64: b64 } });
+    return sendJson(res, 200, { ok: true, result: await windowShot() });
   }
 
-  if (p === '/events' && req.method === 'GET') {
-    res.writeHead(200, {
-      'content-type': 'text/event-stream',
-      'cache-control': 'no-store',
-      connection: 'keep-alive',
-      'x-accel-buffering': 'no',
-    });
-    res.write(`event: hello\ndata: ${JSON.stringify({ version: VERSION, theme: theme?.theme ?? null })}\n\n`);
-    sseClients.add(res);
-    const ping = setInterval(() => res.write(`event: ping\ndata: {}\n\n`), 20000);
-    req.on('close', () => {
-      clearInterval(ping);
-      sseClients.delete(res);
-    });
-    return;
-  }
+  if (p === '/events' && req.method === 'GET') return openEvents(req, res);
 
   throw httpError(404, 'not found');
 }
@@ -671,14 +642,20 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   if (!authorized(req)) {
-    return sendJson(res, 401, { ok: false, error: { code: 'unauthorized', message: 'missing or invalid token' } });
+    return sendJson(res, 401, {
+      ok: false,
+      error: { code: 'unauthorized', message: 'missing or invalid token' },
+    });
   }
   try {
     await route(req, res);
   } catch (e) {
     const status = e.status || (e.code === 'timeout' ? 504 : 502);
     if (!res.headersSent) {
-      sendJson(res, status, { ok: false, error: { code: e.code || 'error', message: e.message, data: e.data ?? null } });
+      sendJson(res, status, {
+        ok: false,
+        error: { code: e.code || 'error', message: e.message, data: e.data ?? null },
+      });
     } else {
       res.end();
     }
@@ -698,11 +675,15 @@ if (!host) {
   }
 }
 if (!host) {
-  console.error('Could not find a Tailscale IPv4 address. Is Tailscale connected? (or pass --host)');
+  console.error(
+    'Could not find a Tailscale IPv4 address. Is Tailscale connected? (or pass --host)',
+  );
   process.exit(3);
 }
 if (!ALLOW_NON_TAILNET && !isTailnetAddress(host)) {
-  console.error(`Refusing to listen on non-tailnet address ${host} (pass --allow-non-tailnet to override).`);
+  console.error(
+    `Refusing to listen on non-tailnet address ${host} (pass --allow-non-tailnet to override).`,
+  );
   process.exit(3);
 }
 

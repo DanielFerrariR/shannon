@@ -4,20 +4,45 @@
 
 pre-commit:
   parallel: true
-  commands:
-    format-dart:
-      glob: "**/*.dart"
+  jobs:
+    - name: format-dart
+      glob: "*.dart"
       run: dart format {staged_files}
       stage_fixed: true
 
-    lint-bridge:
+    - name: lint-bridge
       root: "bridge/"
       glob: "*.mjs"
       run: pnpm exec oxlint --fix {staged_files}
       stage_fixed: true
 
+    - name: format-js
+      glob: "{bridge,mock,store,scripts}/**.mjs"
+      run: pnpm exec oxfmt --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
+
+# The same checks as CI (scripts/check.sh), one pnpm script each.
 pre-push:
-  commands:
-    # Everything CI runs (scripts/check.sh), so a push that would fail never leaves.
-    check:
-      run: pnpm -s check
+  parallel: true
+  jobs:
+    - name: bridge
+      run: pnpm -s check:bridge
+    - name: format-js
+      run: pnpm -s check:format-js
+    - name: knip
+      run: pnpm -s knip
+    - name: release-notes
+      run: pnpm -s check:release-notes
+    - name: lints-package
+      run: pnpm -s check:lints
+    # One after another: they share app/.dart_tool.
+    - name: app
+      group:
+        parallel: false
+        jobs:
+          - name: analyze-app
+            run: pnpm -s analyze:app
+          - name: app-dead
+            run: pnpm -s check:app-dead
+          - name: test-app
+            run: pnpm -s test:app

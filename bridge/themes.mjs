@@ -52,7 +52,8 @@ export function configEntries(text) {
     const eq = line.indexOf('=');
     if (eq < 0) continue;
     let value = line.slice(eq + 1).trim();
-    if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) value = value.slice(1, -1);
+    if (value.length >= 2 && value.startsWith('"') && value.endsWith('"'))
+      value = value.slice(1, -1);
     out.push([line.slice(0, eq).trim(), value]);
   }
   return out;
@@ -140,7 +141,10 @@ export function readMacThemes(home = process.env.SHANNON_THEMES_HOME || os.homed
     const light = loadTheme(setting.light, dirs, overrides);
     const dark = loadTheme(setting.dark, dirs, overrides);
     if (light && dark) {
-      value = { light: { name: setting.light, theme: light }, dark: { name: setting.dark, theme: dark } };
+      value = {
+        light: { name: setting.light, theme: light },
+        dark: { name: setting.dark, theme: dark },
+      };
     }
   }
   cache = { at: Date.now(), value };

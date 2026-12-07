@@ -1,41 +1,26 @@
 #!/usr/bin/env bash
 # Runs every check CI runs before a release: the bridge (syntax, tests,
-# oxlint), the app (format, analyze, Shannon's own lints, unused
-# dependencies, dead code, tests) and the lints package's own tests, plus
-# the store release notes. Run it
-# before pushing to main, since every push releases.
+# oxlint), the JS format (oxfmt), knip, the store release notes, the app
+# (format, analyze, Shannon's own lints, unused dependencies, dead code,
+# tests) and the lints package's own tests. Each step is a pnpm script, so
+# the pre-push hook (lefthook.yml) runs the same ones. Run it before pushing
+# to main, since every push releases.
 set -euo pipefail
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-
-echo "== Bridge"
-cd "$root"
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 [ -d node_modules ] || pnpm install --frozen-lockfile --silent
-cd "$root/bridge"
-pnpm -s check
 
-echo "== knip (unused files, exports and dependencies in the JS)"
-cd "$root"
-pnpm -s knip
-
-echo "== Release notes"
-node "$root/scripts/check-release-notes.mjs"
-
-echo "== App"
-cd "$root/app"
-dart format --output=none --set-exit-if-changed lib test
-flutter analyze
-dart run shannon_lints
-dart run dependency_validator
-dart run undead --mode=closed-app --fail-on-undead >/dev/null || {
-  dart run undead --mode=closed-app
-  exit 1
+step() {
+  echo "== $1"
+  pnpm -s "$2"
 }
-flutter test
 
-echo "== Lints package"
-cd "$root/packages/shannon_lints"
-dart pub get >/dev/null
-dart analyze
-dart test
+step "Bridge" check:bridge
+step "JS format (oxfmt)" check:format-js
+step "knip (unused files, exports and dependencies in the JS)" knip
+step "Release notes" check:release-notes
+step "App analysis" analyze:app
+step "App dead code" check:app-dead
+step "App tests" test:app
+step "Lints package" check:lints
 
 echo "All checks passed."

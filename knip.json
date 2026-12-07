@@ -27,6 +27,7 @@
   "ignoreBinaries": [
     "adb",
     "flutter",
+    "dart",
     "sips",
     "asc"
   ]

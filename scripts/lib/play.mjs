@@ -7,16 +7,25 @@ import fs from 'node:fs';
 
 const SCOPE = 'https://www.googleapis.com/auth/androidpublisher';
 export const PLAY_API = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications';
-export const PLAY_UPLOAD = 'https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications';
+export const PLAY_UPLOAD =
+  'https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications';
 
 const b64url = (data) => Buffer.from(data).toString('base64url');
 
 async function accessToken(credsPath) {
   const key = JSON.parse(fs.readFileSync(credsPath, 'utf8'));
   const now = Math.floor(Date.now() / 1000);
-  const claims = { iss: key.client_email, scope: SCOPE, aud: key.token_uri, iat: now, exp: now + 3600 };
+  const claims = {
+    iss: key.client_email,
+    scope: SCOPE,
+    aud: key.token_uri,
+    iat: now,
+    exp: now + 3600,
+  };
   const unsigned = `${b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))}.${b64url(JSON.stringify(claims))}`;
-  const signature = crypto.sign('RSA-SHA256', Buffer.from(unsigned), key.private_key).toString('base64url');
+  const signature = crypto
+    .sign('RSA-SHA256', Buffer.from(unsigned), key.private_key)
+    .toString('base64url');
   const res = await fetch(key.token_uri, {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
@@ -26,7 +35,8 @@ async function accessToken(credsPath) {
     }),
   });
   const json = await res.json();
-  if (!res.ok) throw new Error(`Play sign-in failed: ${json.error_description ?? json.error ?? res.status}`);
+  if (!res.ok)
+    throw new Error(`Play sign-in failed: ${json.error_description ?? json.error ?? res.status}`);
   return json.access_token;
 }
 
@@ -46,7 +56,9 @@ export async function playClient(credsPath) {
     const text = await res.text();
     const body = text ? JSON.parse(text) : null;
     if (!res.ok) {
-      const err = new Error(`${method} ${url.replace(/\?.*/, '')}: ${res.status} ${body?.error?.message ?? text}`);
+      const err = new Error(
+        `${method} ${url.replace(/\?.*/, '')}: ${res.status} ${body?.error?.message ?? text}`,
+      );
       err.status = res.status;
       throw err;
     }

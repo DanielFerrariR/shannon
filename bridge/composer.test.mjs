@@ -9,7 +9,9 @@ process.env.SHANNON_UPLOADS_DIR = path.join(tmp, 'uploads');
 const c = await import('./composer.mjs');
 
 test('front matter: plain, quoted and folded values', () => {
-  const fm = c.frontMatter('---\nname: build\ndescription: >-\n  Build a feature\n  end to end\nuser-invocable: false\n---\nbody');
+  const fm = c.frontMatter(
+    '---\nname: build\ndescription: >-\n  Build a feature\n  end to end\nuser-invocable: false\n---\nbody',
+  );
   assert.equal(fm.name, 'build');
   assert.equal(fm.description, 'Build a feature end to end');
   assert.equal(fm['user-invocable'], 'false');
@@ -20,9 +22,15 @@ test('front matter: plain, quoted and folded values', () => {
 test('project skills and commands, hidden skills left out', () => {
   const proj = path.join(tmp, 'proj');
   fs.mkdirSync(path.join(proj, '.claude', 'skills', 'deploy'), { recursive: true });
-  fs.writeFileSync(path.join(proj, '.claude', 'skills', 'deploy', 'SKILL.md'), '---\nname: deploy\ndescription: Ship it\n---\n');
+  fs.writeFileSync(
+    path.join(proj, '.claude', 'skills', 'deploy', 'SKILL.md'),
+    '---\nname: deploy\ndescription: Ship it\n---\n',
+  );
   fs.mkdirSync(path.join(proj, '.claude', 'skills', 'internal'), { recursive: true });
-  fs.writeFileSync(path.join(proj, '.claude', 'skills', 'internal', 'SKILL.md'), '---\nname: internal\nuser-invocable: false\n---\n');
+  fs.writeFileSync(
+    path.join(proj, '.claude', 'skills', 'internal', 'SKILL.md'),
+    '---\nname: internal\nuser-invocable: false\n---\n',
+  );
   fs.mkdirSync(path.join(proj, '.claude', 'commands', 'git'), { recursive: true });
   fs.writeFileSync(path.join(proj, '.claude', 'commands', 'git', 'sync.md'), 'Pull and push\n');
   const names = c.listCommands(proj);

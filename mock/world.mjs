@@ -31,7 +31,15 @@ export const IDS = {
 const RULE = '{dim}' + '─'.repeat(98) + '{/}';
 
 /** The bottom of a Claude Code screen: spinner line, input box, status. */
-const claudeIdle = (spinner) => ['', `{3}✻{/} {dim}${spinner}{/}`, '', RULE, '❯ ', RULE, '  {dim}⏵⏵ accept edits on (shift+tab to cycle){/}'];
+const claudeIdle = (spinner) => [
+  '',
+  `{3}✻{/} {dim}${spinner}{/}`,
+  '',
+  RULE,
+  '❯ ',
+  RULE,
+  '  {dim}⏵⏵ accept edits on (shift+tab to cycle){/}',
+];
 
 const SCREENS = {
   [IDS.claudeSync]: [
@@ -116,7 +124,11 @@ const SCREENS = {
     '{dim}09:31:02{/} {2}[200]{/} / {dim}18ms{/}',
     '{dim}09:31:40{/} {6}[hmr]{/} src/components/TideChart.astro',
   ],
-  [IDS.shellDotfiles]: ['{4}~/dotfiles{/} {5}main{/} {2}❯{/} git status --short', ' {3}M{/} zsh/aliases.zsh', '{4}~/dotfiles{/} {5}main{/} {2}❯{/} '],
+  [IDS.shellDotfiles]: [
+    '{4}~/dotfiles{/} {5}main{/} {2}❯{/} git status --short',
+    ' {3}M{/} zsh/aliases.zsh',
+    '{4}~/dotfiles{/} {5}main{/} {2}❯{/} ',
+  ],
 };
 
 /** Builds the temporary home and the in-memory state the fake socket serves. */
@@ -165,7 +177,12 @@ export function createWorld() {
   // What the sidebar shows (it shortens /Users/<name> to ~); the files live in
   // the temporary home, which Claude sessions and tabs point at.
   const shown = (dir) => '/Users/you' + dir.slice(home.length);
-  const terminal = (sid, state) => ({ id: sid, agent_source: 'claude', agent_state: state, is_ready: true });
+  const terminal = (sid, state) => ({
+    id: sid,
+    agent_source: 'claude',
+    agent_state: state,
+    is_ready: true,
+  });
   // What the Mac has open; the app starts there. Scenes change it.
   const selected = { ws: IDS.wsSync, surface: { [IDS.wsSync]: IDS.claudeSync } };
   const mark = (ws) => ({
@@ -183,8 +200,13 @@ export function createWorld() {
       current_directory: shown(project),
       group_id: IDS.groupTidepool,
       surfaces: [
-        { surface_id: IDS.claudeSync, kind: 'terminal', title: 'Offline sync'},
-        { surface_id: IDS.planSync, kind: 'markdown', title: 'PLAN.md', file_path: path.join(project, 'docs', 'PLAN.md') },
+        { surface_id: IDS.claudeSync, kind: 'terminal', title: 'Offline sync' },
+        {
+          surface_id: IDS.planSync,
+          kind: 'markdown',
+          title: 'PLAN.md',
+          file_path: path.join(project, 'docs', 'PLAN.md'),
+        },
         { surface_id: IDS.testsSync, kind: 'terminal', title: 'pnpm test' },
       ],
       terminals: [terminal(IDS.claudeSync, 'idle'), { id: IDS.testsSync, is_ready: true }],
@@ -195,7 +217,7 @@ export function createWorld() {
       current_directory: shown(project),
       group_id: IDS.groupTidepool,
       unread_count: asking.has(IDS.claudePush) ? 1 : 0,
-      surfaces: [{ surface_id: IDS.claudePush, kind: 'terminal', title: 'Push alerts'}],
+      surfaces: [{ surface_id: IDS.claudePush, kind: 'terminal', title: 'Push alerts' }],
       terminals: [terminal(IDS.claudePush, asking.has(IDS.claudePush) ? 'needsInput' : 'idle')],
     },
     {
@@ -203,7 +225,7 @@ export function createWorld() {
       title: 'Landing page',
       current_directory: shown(site),
       surfaces: [
-        { surface_id: IDS.claudeSite, kind: 'terminal', title: 'Landing page'},
+        { surface_id: IDS.claudeSite, kind: 'terminal', title: 'Landing page' },
         { surface_id: IDS.devSite, kind: 'terminal', title: 'pnpm dev' },
       ],
       terminals: [terminal(IDS.claudeSite, 'running'), { id: IDS.devSite, is_ready: true }],
@@ -212,7 +234,7 @@ export function createWorld() {
       id: IDS.wsDotfiles,
       title: 'dotfiles',
       current_directory: shown(dotfiles),
-      surfaces: [{ surface_id: IDS.shellDotfiles, kind: 'terminal', title: 'zsh'}],
+      surfaces: [{ surface_id: IDS.shellDotfiles, kind: 'terminal', title: 'zsh' }],
       terminals: [{ id: IDS.shellDotfiles, is_ready: true }],
     },
   ];
@@ -244,9 +266,24 @@ export function createWorld() {
     }),
     sidebar: () => ({
       workspaces: [
-        { id: IDS.wsSync, index: 0, git_branches: [{ branch: 'offline-sync', dirty: true }], latest_submitted_message: 'Make the tide chart work offline' },
-        { id: IDS.wsPush, index: 1, git_branches: [{ branch: 'push-alerts', dirty: false }], latest_notification_text: 'Claude is asking which push service to use' },
-        { id: IDS.wsSite, index: 2, git_branches: [{ branch: 'main', dirty: true }], listening_ports: [4321] },
+        {
+          id: IDS.wsSync,
+          index: 0,
+          git_branches: [{ branch: 'offline-sync', dirty: true }],
+          latest_submitted_message: 'Make the tide chart work offline',
+        },
+        {
+          id: IDS.wsPush,
+          index: 1,
+          git_branches: [{ branch: 'push-alerts', dirty: false }],
+          latest_notification_text: 'Claude is asking which push service to use',
+        },
+        {
+          id: IDS.wsSite,
+          index: 2,
+          git_branches: [{ branch: 'main', dirty: true }],
+          listening_ports: [4321],
+        },
         { id: IDS.wsDotfiles, index: 3, git_branches: [{ branch: 'main', dirty: true }] },
       ],
     }),
@@ -274,7 +311,10 @@ export function createWorld() {
             ...gridFor(sid),
           }
         : null,
-    inputState: (sid) => (asking.has(sid) ? { state: 'dialog', waiting_on_human: true } : { state: 'idle', waiting_on_human: false }),
+    inputState: (sid) =>
+      asking.has(sid)
+        ? { state: 'dialog', waiting_on_human: true }
+        : { state: 'idle', waiting_on_human: false },
     typeText: (sid, text) => {
       if (!screens[sid]) return;
       // A digit answers the question on screen, as on the Mac.
@@ -290,10 +330,21 @@ export function createWorld() {
       revision++;
       if (transcriptFile[sid]) {
         fs.appendFileSync(transcriptFile[sid], toJsonl(exchange(message)));
-        screens[sid] = [...screens[sid].slice(0, -7), `{dim}❯ ${message}{/}`, '', '{2}⏺{/} This is the mock Mac: nothing runs here.', ...claudeIdle('Worked for 1s')];
+        screens[sid] = [
+          ...screens[sid].slice(0, -7),
+          `{dim}❯ ${message}{/}`,
+          '',
+          '{2}⏺{/} This is the mock Mac: nothing runs here.',
+          ...claudeIdle('Worked for 1s'),
+        ];
       } else {
         const prompt = screens[sid].at(-1);
-        screens[sid] = [...screens[sid].slice(0, -1), prompt + message, `{dim}mock: ${message.split(' ')[0]} did not run{/}`, prompt];
+        screens[sid] = [
+          ...screens[sid].slice(0, -1),
+          prompt + message,
+          `{dim}mock: ${message.split(' ')[0]} did not run{/}`,
+          prompt,
+        ];
       }
     },
   };
@@ -302,7 +353,10 @@ export function createWorld() {
     asking.delete(sid);
     revision++;
     fs.appendFileSync(transcriptFile[sid], toJsonl(exchange('1. Firebase Cloud Messaging')));
-    screens[sid] = ['{2}⏺{/} Using Firebase Cloud Messaging for the alerts.', ...claudeIdle('Worked for 2s')];
+    screens[sid] = [
+      '{2}⏺{/} Using Firebase Cloud Messaging for the alerts.',
+      ...claudeIdle('Worked for 2s'),
+    ];
     statuses[IDS.wsPush] = ['claude-code=Idle icon=pause.circle.fill work=idle priority=5'];
   }
 
@@ -314,11 +368,17 @@ export function createWorld() {
   }
 }
 
-
 function replayFor(sid, lines, theme, cursorLine, revision) {
   const rows = 40;
   const top = Math.max(0, lines.length - rows);
   const cursor =
-    cursorLine == null ? null : { row: cursorLine - top, column: [...plainText(lines[cursorLine])].length };
-  return replay(sid, lines, theme, { columns: 100, rows: Math.min(rows, lines.length), cursor, revision });
+    cursorLine == null
+      ? null
+      : { row: cursorLine - top, column: [...plainText(lines[cursorLine])].length };
+  return replay(sid, lines, theme, {
+    columns: 100,
+    rows: Math.min(rows, lines.length),
+    cursor,
+    revision,
+  });
 }

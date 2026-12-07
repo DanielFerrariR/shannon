@@ -19,7 +19,8 @@ const APPEARANCE_KEYS = {
 let appearanceCache = { at: 0, value: null };
 
 const HEX_RE = /^#?[0-9a-fA-F]{6}$/;
-const asHex = (v) => (typeof v === 'string' && HEX_RE.test(v.trim()) ? '#' + v.trim().replace(/^#/, '') : null);
+const asHex = (v) =>
+  typeof v === 'string' && HEX_RE.test(v.trim()) ? '#' + v.trim().replace(/^#/, '') : null;
 
 function readDefault(key, domain = CMUX_DEFAULTS_DOMAIN) {
   try {
@@ -64,8 +65,14 @@ function readCmuxJson() {
 
 // macOS accent colors (dark appearance) by AppleAccentColor; unset is blue.
 const MAC_ACCENTS = {
-  '-1': '#98989D', 0: '#FF453A', 1: '#FF9F0A', 2: '#FFD60A', 3: '#32D74B',
-  4: '#0A84FF', 5: '#BF5AF2', 6: '#FF375F',
+  '-1': '#98989D',
+  0: '#FF453A',
+  1: '#FF9F0A',
+  2: '#FFD60A',
+  3: '#32D74B',
+  4: '#0A84FF',
+  5: '#BF5AF2',
+  6: '#FF375F',
 };
 
 // cmux's app accent (app.accentColor): "cmux" (cmux blue, the default),

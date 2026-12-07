@@ -39,7 +39,12 @@ export function plainText(line) {
  * background, foreground, cursor, palette of 16). [cursor] is {row, column}
  * or null to hide it.
  */
-export function replay(surfaceId, lines, theme, { columns = 100, rows = 40, cursor = null, revision = 1 } = {}) {
+export function replay(
+  surfaceId,
+  lines,
+  theme,
+  { columns = 100, rows = 40, cursor = null, revision = 1 } = {},
+) {
   const styles = [];
   const styleIds = new Map();
   const styleId = (s) => {
@@ -99,7 +104,9 @@ export function replay(surfaceId, lines, theme, { columns = 100, rows = 40, curs
       scrollback_spans: spansOf(back),
       scrollback_rows: back.length,
       styles,
-      cursor: cursor ? { row: cursor.row, column: cursor.column, visible: true, style: 'block' } : { row: 0, column: 0, visible: false },
+      cursor: cursor
+        ? { row: cursor.row, column: cursor.column, visible: true, style: 'block' }
+        : { row: 0, column: 0, visible: false },
       terminal_theme: theme,
       terminal_config_theme: theme,
       terminal_background: theme.background,

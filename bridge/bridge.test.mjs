@@ -25,7 +25,14 @@ function startFakeCmux() {
         {
           id: 'WS-1',
           title: 'scratch',
-          surfaces: [{ surface_id: 'MD-1', kind: 'markdown', title: 'NOTES.md', file_path: path.join(dir, 'notes', 'NOTES.md') }],
+          surfaces: [
+            {
+              surface_id: 'MD-1',
+              kind: 'markdown',
+              title: 'NOTES.md',
+              file_path: path.join(dir, 'notes', 'NOTES.md'),
+            },
+          ],
         },
       ],
     },
@@ -48,7 +55,9 @@ function startFakeCmux() {
         }
         const req = JSON.parse(line);
         calls.push(req.method);
-        sock.write(JSON.stringify({ id: req.id, ok: true, result: replies[req.method] ?? {} }) + '\n');
+        sock.write(
+          JSON.stringify({ id: req.id, ok: true, result: replies[req.method] ?? {} }) + '\n',
+        );
       }
     });
     sock.on('error', () => {});
@@ -72,7 +81,10 @@ before(async () => {
   fs.mkdirSync(themes, { recursive: true });
   fs.writeFileSync(path.join(themes, 'Day'), 'background = #ffffff\nforeground = #111111\n');
   fs.writeFileSync(path.join(themes, 'Night'), 'background = #000000\nforeground = #eeeeee\n');
-  fs.writeFileSync(path.join(dir, '.config/ghostty/config'), 'theme = light:Day,dark:../../Night\n');
+  fs.writeFileSync(
+    path.join(dir, '.config/ghostty/config'),
+    'theme = light:Day,dark:../../Night\n',
+  );
   const port = await freePort();
   base = `http://127.0.0.1:${port}`;
   bridge = spawn(
@@ -158,14 +170,21 @@ test('serves the home screen state from cmux', async () => {
   assert.equal(result.workspaces.workspaces[0].id, 'WS-1');
   assert.deepEqual(result.notifications, []);
   assert.deepEqual(result.statuses['WS-1'], [
-    { key: 'claude-code', value: 'Running', icon: 'bolt', color: '#4C8DFF', work: 'running', priority: 5 },
+    {
+      key: 'claude-code',
+      value: 'Running',
+      icon: 'bolt',
+      color: '#4C8DFF',
+      work: 'running',
+      priority: 5,
+    },
   ]);
   // A theme name that is a path is refused, so no themes rather than a file
   // outside the theme folders.
   assert.equal(result.mac_themes, null);
 });
 
-test('serves cmux\'s light and dark themes', async () => {
+test("serves cmux's light and dark themes", async () => {
   fs.writeFileSync(path.join(dir, '.config/ghostty/config'), 'theme = light:Day,dark:Night\n');
   await new Promise((r) => setTimeout(r, 5100)); // past the 5 s cache
   const { result } = await (await call('/state')).json();

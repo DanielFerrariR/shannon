@@ -32,7 +32,14 @@ const fake = await startFakeCmux(socketPath, world);
 
 const bridge = spawn(
   process.execPath,
-  [path.join(root, 'bridge', 'cmux-bridge.mjs'), '--host', '127.0.0.1', '--port', String(BRIDGE_PORT), '--allow-non-tailnet'],
+  [
+    path.join(root, 'bridge', 'cmux-bridge.mjs'),
+    '--host',
+    '127.0.0.1',
+    '--port',
+    String(BRIDGE_PORT),
+    '--allow-non-tailnet',
+  ],
   {
     env: {
       PATH: process.env.PATH,
@@ -59,7 +66,9 @@ await new Promise((resolve, reject) => {
 let webServer = null;
 if (web) webServer = serveWeb(path.join(root, 'app', 'build'));
 
-console.log(`Mock Mac ready: bridge on http://127.0.0.1:${BRIDGE_PORT}${web ? `, web app on http://127.0.0.1:${WEB_PORT}` : ''}`);
+console.log(
+  `Mock Mac ready: bridge on http://127.0.0.1:${BRIDGE_PORT}${web ? `, web app on http://127.0.0.1:${WEB_PORT}` : ''}`,
+);
 console.log('Stop with Ctrl+C.');
 
 let stopping = false;
@@ -78,8 +87,20 @@ bridge.on('exit', stop);
 
 /** The web build, with the bridge's API on the same origin: no CORS needed. */
 function serveWeb(buildDir) {
-  const API = /^\/(health|rpc|state|theme|markdown|transcript|complete|events|upload|browser|phone-browser|window)(\/|$)/;
-  const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm', '.png': 'image/png', '.ttf': 'font/ttf', '.otf': 'font/otf', '.css': 'text/css', '.ico': 'image/x-icon' };
+  const API =
+    /^\/(health|rpc|state|theme|markdown|transcript|complete|events|upload|browser|phone-browser|window)(\/|$)/;
+  const TYPES = {
+    '.html': 'text/html',
+    '.js': 'text/javascript',
+    '.mjs': 'text/javascript',
+    '.json': 'application/json',
+    '.wasm': 'application/wasm',
+    '.png': 'image/png',
+    '.ttf': 'font/ttf',
+    '.otf': 'font/otf',
+    '.css': 'text/css',
+    '.ico': 'image/x-icon',
+  };
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://x');
     if (url.pathname === '/__mock/select' && req.method === 'POST') {
@@ -88,7 +109,13 @@ function serveWeb(buildDir) {
     }
     if (API.test(url.pathname)) {
       const proxied = http.request(
-        { host: '127.0.0.1', port: BRIDGE_PORT, path: req.url, method: req.method, headers: req.headers },
+        {
+          host: '127.0.0.1',
+          port: BRIDGE_PORT,
+          path: req.url,
+          method: req.method,
+          headers: req.headers,
+        },
         (r) => {
           res.writeHead(r.statusCode, r.headers);
           r.pipe(res);
@@ -103,9 +130,14 @@ function serveWeb(buildDir) {
     const rel = unpaired ? url.pathname.slice('/unpaired'.length) : url.pathname;
     let file = path.normalize(path.join(dir, decodeURIComponent(rel)));
     if (!file.startsWith(dir)) return res.writeHead(403).end();
-    if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(dir, 'index.html');
-    if (!fs.existsSync(file)) return res.writeHead(404).end('Build the web app first: pnpm web:build');
-    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' });
+    if (!fs.existsSync(file) || fs.statSync(file).isDirectory())
+      file = path.join(dir, 'index.html');
+    if (!fs.existsSync(file))
+      return res.writeHead(404).end('Build the web app first: pnpm web:build');
+    res.writeHead(200, {
+      'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream',
+      'cache-control': 'no-store',
+    });
     fs.createReadStream(file).pipe(res);
   });
   server.listen(WEB_PORT, '127.0.0.1');

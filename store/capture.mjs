@@ -17,12 +17,16 @@ import { SCENES } from './scenes.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const BASE = 'http://127.0.0.1:8090';
-const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
+const only = process.argv.includes('--only')
+  ? process.argv[process.argv.indexOf('--only') + 1]
+  : null;
 
 const up = async () => (await fetch(`${BASE}/`).catch(() => null))?.ok;
 let mock = null;
 if (!(await up())) {
-  mock = spawn(process.execPath, [path.join(here, '..', 'mock', 'serve.mjs'), '--web'], { stdio: 'inherit' });
+  mock = spawn(process.execPath, [path.join(here, '..', 'mock', 'serve.mjs'), '--web'], {
+    stdio: 'inherit',
+  });
   for (let i = 0; i < 50 && !(await up()); i++) await new Promise((r) => setTimeout(r, 200));
   if (!(await up())) throw new Error('the mock Mac did not start');
 }
@@ -49,7 +53,10 @@ try {
       }
       const url = scene.unpaired ? `${BASE}/unpaired/` : `${BASE}/`;
       await page.goto(url);
-      await page.evaluate((t) => localStorage.setItem('flutter.theme_choice', JSON.stringify(t)), scene.theme ?? 'dark');
+      await page.evaluate(
+        (t) => localStorage.setItem('flutter.theme_choice', JSON.stringify(t)),
+        scene.theme ?? 'dark',
+      );
       await page.reload();
       await page.waitForSelector('flutter-view', { timeout: 30000 });
       await page.waitForTimeout(4000);

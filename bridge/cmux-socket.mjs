@@ -134,7 +134,12 @@ export class SocketConnection {
       clearTimeout(p.timer);
       if (msg.ok === false || msg.error) {
         const e = msg.error || {};
-        p.reject(Object.assign(new Error(e.message || 'cmux error'), { code: e.code || 'cmux_error', data: e.data }));
+        p.reject(
+          Object.assign(new Error(e.message || 'cmux error'), {
+            code: e.code || 'cmux_error',
+            data: e.data,
+          }),
+        );
       } else {
         p.resolve(msg.result);
       }

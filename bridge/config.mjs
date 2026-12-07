@@ -86,7 +86,11 @@ export function findTailscaleIPv4() {
   ];
   for (const bin of candidates) {
     try {
-      const out = execFileSync(bin, ['ip', '-4'], { encoding: 'utf8', timeout: 4000, stdio: ['ignore', 'pipe', 'ignore'] });
+      const out = execFileSync(bin, ['ip', '-4'], {
+        encoding: 'utf8',
+        timeout: 4000,
+        stdio: ['ignore', 'pipe', 'ignore'],
+      });
       const ip = out.split(/\s+/).find((x) => isTailnetAddress(x));
       if (ip) return ip;
     } catch {

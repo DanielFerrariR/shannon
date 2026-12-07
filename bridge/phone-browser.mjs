@@ -50,7 +50,9 @@ class Cdp {
     ws.addEventListener('message', (ev) => {
       let msg;
       try {
-        msg = JSON.parse(typeof ev.data === 'string' ? ev.data : Buffer.from(ev.data).toString('utf8'));
+        msg = JSON.parse(
+          typeof ev.data === 'string' ? ev.data : Buffer.from(ev.data).toString('utf8'),
+        );
       } catch {
         return;
       }
@@ -106,12 +108,17 @@ export class PhoneBrowser {
     this.starting = (async () => {
       if (typeof WebSocket !== 'function') {
         throw Object.assign(
-          new Error(`Browser tabs need Node 22 or newer on the Mac (the bridge runs Node ${process.versions.node})`),
+          new Error(
+            `Browser tabs need Node 22 or newer on the Mac (the bridge runs Node ${process.versions.node})`,
+          ),
           { status: 501 },
         );
       }
       const bin = chromePath();
-      if (!bin) throw Object.assign(new Error('Google Chrome is not installed on the Mac'), { status: 501 });
+      if (!bin)
+        throw Object.assign(new Error('Google Chrome is not installed on the Mac'), {
+          status: 501,
+        });
       fs.mkdirSync(PROFILE_DIR, { recursive: true, mode: 0o700 });
       const proc = spawn(
         bin,
@@ -155,7 +162,9 @@ export class PhoneBrowser {
       const ws = new WebSocket(wsUrl);
       await new Promise((resolve, reject) => {
         ws.addEventListener('open', resolve, { once: true });
-        ws.addEventListener('error', () => reject(new Error('could not connect to Chrome')), { once: true });
+        ws.addEventListener('error', () => reject(new Error('could not connect to Chrome')), {
+          once: true,
+        });
       });
       this.proc = proc;
       this.cdp = new Cdp(ws);
@@ -178,8 +187,16 @@ export class PhoneBrowser {
       pg = { targetId, sessionId, w: 0, h: 0, dpr: 0, syncedUrl: null, lastUsed: Date.now() };
       this.pages.set(surfaceId, pg);
       await cdp.send('Page.enable', {}, sessionId);
-      await cdp.send('Network.setUserAgentOverride', { userAgent: MOBILE_UA, platform: 'Android' }, sessionId);
-      await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }, sessionId);
+      await cdp.send(
+        'Network.setUserAgentOverride',
+        { userAgent: MOBILE_UA, platform: 'Android' },
+        sessionId,
+      );
+      await cdp.send(
+        'Emulation.setTouchEmulationEnabled',
+        { enabled: true, maxTouchPoints: 5 },
+        sessionId,
+      );
     }
     pg.lastUsed = Date.now();
     if (width && height) {
@@ -216,10 +233,15 @@ export class PhoneBrowser {
       await cdp.send('Page.navigate', { url: mac }, pg.sessionId);
       await new Promise((r) => setTimeout(r, 400));
     }
-    const shot = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 70 }, pg.sessionId);
-    const info = (await this.#eval(cdp, pg, 'JSON.stringify({url:location.href,title:document.title})').catch(
-      () => null,
-    )) ?? '{}';
+    const shot = await cdp.send(
+      'Page.captureScreenshot',
+      { format: 'jpeg', quality: 70 },
+      pg.sessionId,
+    );
+    const info =
+      (await this.#eval(cdp, pg, 'JSON.stringify({url:location.href,title:document.title})').catch(
+        () => null,
+      )) ?? '{}';
     const { url = null, title = null } = JSON.parse(info);
     return { jpeg_base64: shot.data, url, title, css_width: pg.w, css_height: pg.h };
   }
@@ -227,7 +249,11 @@ export class PhoneBrowser {
   async tap(surfaceId, x, y) {
     const { cdp, pg } = await this.#page(surfaceId);
     const pt = [{ x: Number(x), y: Number(y), id: 1 }];
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt }, pg.sessionId);
+    await cdp.send(
+      'Input.dispatchTouchEvent',
+      { type: 'touchStart', touchPoints: pt },
+      pg.sessionId,
+    );
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }, pg.sessionId);
     return { ok: true };
   }
@@ -266,7 +292,11 @@ export class PhoneBrowser {
     const k = keys[key];
     if (!k) throw Object.assign(new Error('unsupported key'), { status: 400 });
     await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key, ...k }, pg.sessionId);
-    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: k.code, windowsVirtualKeyCode: k.windowsVirtualKeyCode }, pg.sessionId);
+    await cdp.send(
+      'Input.dispatchKeyEvent',
+      { type: 'keyUp', key, code: k.code, windowsVirtualKeyCode: k.windowsVirtualKeyCode },
+      pg.sessionId,
+    );
     return { ok: true };
   }
 

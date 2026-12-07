@@ -3,8 +3,16 @@
 
 let n = 0;
 const at = (min) => new Date(Date.UTC(2026, 11, 7, 9, min)).toISOString();
-const user = (min, content) => ({ type: 'user', timestamp: at(min), message: { role: 'user', content } });
-const assistant = (min, ...content) => ({ type: 'assistant', timestamp: at(min), message: { role: 'assistant', content } });
+const user = (min, content) => ({
+  type: 'user',
+  timestamp: at(min),
+  message: { role: 'user', content },
+});
+const assistant = (min, ...content) => ({
+  type: 'assistant',
+  timestamp: at(min),
+  message: { role: 'assistant', content },
+});
 const text = (t) => ({ type: 'text', text: t });
 const tool = (name, input) => ({ type: 'tool_use', id: `toolu_mock_${++n}`, name, input });
 const done = (min, ...uses) =>
@@ -29,8 +37,17 @@ export function offlineSync() {
         'The chart fetches the forecast every time it opens, and shows nothing when that fails. With no signal on the beach, the fetch times out after 10 s and the chart stays empty.',
       ),
     ),
-    user(2, 'Make the tide chart work offline. Beaches often have no signal, so cache the next 7 days of forecasts and refresh them when the phone is back online.'),
-    assistant(2, text("I'll cache forecasts per saved beach and refresh stale ones on reconnect. First, the current cache."), read),
+    user(
+      2,
+      'Make the tide chart work offline. Beaches often have no signal, so cache the next 7 days of forecasts and refresh them when the phone is back online.',
+    ),
+    assistant(
+      2,
+      text(
+        "I'll cache forecasts per saved beach and refresh stale ones on reconnect. First, the current cache.",
+      ),
+      read,
+    ),
     done(3, read),
     assistant(4, edit),
     done(5, edit),
@@ -71,7 +88,13 @@ export function pushAlerts() {
   });
   return [
     user(20, 'Add an alert for high tides above 2 m at saved beaches, sent the evening before.'),
-    assistant(20, text('There is no push setup yet, so this needs a delivery service. Checking what exists first.'), grep),
+    assistant(
+      20,
+      text(
+        'There is no push setup yet, so this needs a delivery service. Checking what exists first.',
+      ),
+      grep,
+    ),
     done(21, grep),
     assistant(22, text('Nothing to reuse. One decision before I start:'), ask),
   ];
@@ -99,7 +122,11 @@ export function landingPage() {
       ),
     ),
     user(30, 'Put a live tide chart for Bondi on the landing page hero.'),
-    assistant(31, text('Adding the chart component to the hero, fed by the public forecast API.'), edit),
+    assistant(
+      31,
+      text('Adding the chart component to the hero, fed by the public forecast API.'),
+      edit,
+    ),
   ];
 }
 
@@ -113,7 +140,10 @@ export function exchange(message) {
     {
       type: 'assistant',
       timestamp: now,
-      message: { role: 'assistant', content: [text('This is the mock Mac: nothing runs here, but your message arrived.')] },
+      message: {
+        role: 'assistant',
+        content: [text('This is the mock Mac: nothing runs here, but your message arrived.')],
+      },
     },
   ];
 }

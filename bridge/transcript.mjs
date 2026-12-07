@@ -23,7 +23,9 @@ function transcriptPathFor(surfaceUuid) {
     return null;
   }
   const want = String(surfaceUuid).toUpperCase();
-  const active = Object.entries(data.activeSessionsBySurface || {}).find(([k]) => k.toUpperCase() === want)?.[1];
+  const active = Object.entries(data.activeSessionsBySurface || {}).find(
+    ([k]) => k.toUpperCase() === want,
+  )?.[1];
   const sessionId = typeof active === 'string' ? active : active?.sessionId;
   const rec = sessionId ? data.sessions?.[sessionId] : null;
   const file = rec?.transcriptPath;
@@ -54,7 +56,11 @@ function cleanUserText(t) {
   t = t.replace(/<\/?pasted_content[^>]*>\n?/g, '');
   const bash = /<bash-input>([\s\S]*?)<\/bash-input>/.exec(t);
   if (bash) return '! ' + bash[1].trim();
-  if (/^\s*<(bash-stdout|bash-stderr|local-command-stdout|local-command-caveat|system-reminder|task-notification)/.test(t)) {
+  if (
+    /^\s*<(bash-stdout|bash-stderr|local-command-stdout|local-command-caveat|system-reminder|task-notification)/.test(
+      t,
+    )
+  ) {
     return null;
   }
   const cmd = /<command-name>([\s\S]*?)<\/command-name>/.exec(t);
@@ -68,14 +74,30 @@ function cleanUserText(t) {
 /** One short line describing a tool call, like Claude Code's "⏺ Bash(…)". */
 function toolSummary(name, input = {}) {
   const pick =
-    input.description || input.command || input.file_path || input.path || input.pattern ||
-    input.url || input.query || input.prompt || input.skill || input.subject ||
-    input.element || input.target || input.text || input.key || input.filename || '';
+    input.description ||
+    input.command ||
+    input.file_path ||
+    input.path ||
+    input.pattern ||
+    input.url ||
+    input.query ||
+    input.prompt ||
+    input.skill ||
+    input.subject ||
+    input.element ||
+    input.target ||
+    input.text ||
+    input.key ||
+    input.filename ||
+    '';
   const short = String(pick).replace(/\s+/g, ' ').trim();
   // MCP tools are named mcp__<server>__<tool>: show "server · tool".
   const mcp = /^mcp__(.+?)__(.+)$/.exec(String(name || ''));
   if (mcp) name = `${mcp[1]} · ${mcp[2]}`;
-  return { name: String(name || 'tool'), summary: short.length > 300 ? short.slice(0, 300) + '…' : short };
+  return {
+    name: String(name || 'tool'),
+    summary: short.length > 300 ? short.slice(0, 300) + '…' : short,
+  };
 }
 
 /** Claude's questions (AskUserQuestion) as markdown: each with its options
@@ -146,12 +168,19 @@ export function parseTranscript(text, { sidechain = false } = {}) {
           if (t.questions) {
             // Show the answers in place of the options.
             const answers = e.toolUseResult?.answers;
-            t.text = questionsText(t.questions, answers && typeof answers === 'object' ? answers : null);
+            t.text = questionsText(
+              t.questions,
+              answers && typeof answers === 'object' ? answers : null,
+            );
             if (b.is_error) t.text += '\n\n*Not answered.*';
             delete t.questions;
           } else if (t.plan) {
             delete t.plan;
-            show(b.tool_use_id, { role: 'event', text: b.is_error ? 'Plan not approved' : 'Plan approved', at });
+            show(b.tool_use_id, {
+              role: 'event',
+              text: b.is_error ? 'Plan not approved' : 'Plan approved',
+              at,
+            });
           } else if (b.is_error) {
             t.error = true;
           }
@@ -169,14 +198,27 @@ export function parseTranscript(text, { sidechain = false } = {}) {
       for (const b of m.content) {
         if (b?.type === 'text' && b.text?.trim()) {
           out.push({ role: 'assistant', text: b.text, at });
-        } else if (b?.type === 'tool_use' && b.name === 'AskUserQuestion' && Array.isArray(b.input?.questions)) {
+        } else if (
+          b?.type === 'tool_use' &&
+          b.name === 'AskUserQuestion' &&
+          Array.isArray(b.input?.questions)
+        ) {
           // The questions themselves, not a bare tool line; the answers
           // replace the options once given.
           forget(b.id);
-          const t = { role: 'assistant', text: questionsText(b.input.questions, null), at, questions: b.input.questions };
+          const t = {
+            role: 'assistant',
+            text: questionsText(b.input.questions, null),
+            at,
+            questions: b.input.questions,
+          };
           tools.set(b.id, t);
           show(b.id, t);
-        } else if (b?.type === 'tool_use' && b.name === 'ExitPlanMode' && typeof b.input?.plan === 'string') {
+        } else if (
+          b?.type === 'tool_use' &&
+          b.name === 'ExitPlanMode' &&
+          typeof b.input?.plan === 'string'
+        ) {
           // The plan Claude asks to approve, readable on the phone.
           forget(b.id);
           const t = { role: 'assistant', text: b.input.plan, at, plan: true };

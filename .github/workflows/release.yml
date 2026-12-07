@@ -113,6 +113,11 @@ jobs:
         working-directory: bridge
         run: pnpm -s check
 
+      # The JS (bridge, mock, store, scripts) is formatted with oxfmt.
+      - name: oxfmt
+        working-directory: .
+        run: pnpm -s check:format-js
+
       # Unused files, exports and dependencies in the bridge, mock, store
       # and scripts (knip.json).
       - name: knip
