@@ -64,9 +64,6 @@ class _InputBarState extends State<InputBar> with WidgetsBindingObserver {
 
   int _nextAttachment = 1;
 
-  /// Attachments of a cleared draft, kept until its Undo is gone.
-  final _parked = <Attachment>[];
-
   @override
   void initState() {
     super.initState();
@@ -212,46 +209,10 @@ class _InputBarState extends State<InputBar> with WidgetsBindingObserver {
     }
   }
 
-  /// Empties the draft, with an Undo. Its attachments' uploads are deleted
-  /// only once the Undo is gone.
+  /// Empties the draft; its attachments' uploads go with their tokens.
   void _clearDraft() {
     HapticFeedback.selectionClick();
-    final text = _ctl.text;
-    final parked = _ctl.attachments.where((a) => !a.sent).toList();
-    _parked.addAll(parked);
-    _ctl.attachments.removeWhere(parked.contains);
     _ctl.clear();
-    final client = _app.client;
-    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
-    final bar = messenger.showSnackBar(
-      SnackBar(
-        content: const Text('Draft cleared'),
-        action: SnackBarAction(
-          label: 'Undo',
-          onPressed: () {
-            if (!mounted) return;
-            _parked.removeWhere(parked.contains);
-            _ctl.attachments.addAll(parked);
-            _ctl.value = TextEditingValue(
-              text: text,
-              selection: TextSelection.collapsed(offset: text.length),
-            );
-            _focusField();
-          },
-        ),
-      ),
-    );
-    unawaited(
-      bar.closed.then((reason) {
-        if (reason == SnackBarClosedReason.action) return;
-        _parked.removeWhere(parked.contains);
-        for (final a in parked) {
-          if (a.path != null) {
-            unawaited(client.deleteUpload(a.path!).catchError((_) {}));
-          }
-        }
-      }),
-    );
   }
 
   /// The `+` menu: Claude Code's commands, or a photo or file to send.
@@ -369,7 +330,7 @@ class _InputBarState extends State<InputBar> with WidgetsBindingObserver {
       a.path = r['path'] as String;
       a.status = AttachmentStatus.ready;
       // Deleted while it was uploading: don't keep it on the Mac.
-      if (!_ctl.attachments.contains(a) && !_parked.contains(a)) {
+      if (!_ctl.attachments.contains(a)) {
         unawaited(_app.client.deleteUpload(a.path!).catchError((_) {}));
       }
     } catch (e) {
