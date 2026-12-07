@@ -1,0 +1,4 @@
+<en-US>
+• Tap outside the empty compose box to close it.
+• An x next to Send clears your draft.
+</en-US>
