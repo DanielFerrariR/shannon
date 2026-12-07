@@ -153,6 +153,14 @@ test('forwards allowlisted methods to cmux', async () => {
   assert.deepEqual((await res.json()).result, { pong: true });
 });
 
+test('forwards the tab, workspace and notification menu methods', async () => {
+  for (const method of ['tab.action', 'workspace.action', 'surface.move', 'notification.dismiss']) {
+    const res = await call('/rpc', { method: 'POST', body: { method, params: {} } });
+    assert.equal(res.status, 200, method);
+    assert.ok(calls.includes(method), method);
+  }
+});
+
 test('refuses methods outside the allowlist without reaching cmux', async () => {
   const seen = calls.length;
   for (const method of ['browser.eval', 'app.quit', 'settings.set', '__proto__']) {

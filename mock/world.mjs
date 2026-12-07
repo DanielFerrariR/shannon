@@ -288,8 +288,9 @@ export function createWorld() {
       ],
     }),
     statusLines: (wsId) => statuses[wsId] ?? [],
-    notifications: () =>
-      asking.has(IDS.claudePush)
+    // An older one, read, so the phone's notification list has history.
+    notifications: () => [
+      ...(asking.has(IDS.claudePush)
         ? [
             {
               id: id(900),
@@ -303,7 +304,19 @@ export function createWorld() {
               created_at: new Date(Date.UTC(2026, 11, 7, 9, 22)).toISOString(),
             },
           ]
-        : [],
+        : []),
+      {
+        id: id(901),
+        title: 'Claude Code',
+        subtitle: 'Landing page',
+        body: 'Done: the hero section now uses the new tide chart.',
+        tab_title: 'Landing page',
+        workspace_id: IDS.wsSite,
+        surface_id: IDS.claudeSite,
+        is_read: true,
+        created_at: new Date(Date.UTC(2026, 11, 7, 8, 47)).toISOString(),
+      },
+    ],
     replay: (sid) =>
       screens[sid]
         ? {

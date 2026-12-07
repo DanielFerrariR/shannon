@@ -8,6 +8,7 @@ import '../widgets/dialogs.dart';
 import '../widgets/tap_margin.dart';
 import 'settings_screen.dart';
 import 'sidebar_order.dart';
+import 'workspace_actions.dart';
 import 'workspace_card.dart';
 
 class Sidebar extends StatefulWidget {
@@ -149,7 +150,7 @@ class _SidebarState extends State<Sidebar> {
             _groupActions(context, r.header!);
           } else {
             final ws = s.workspace(r.workspace);
-            if (ws != null) WorkspaceCard.workspaceActions(context, ws);
+            if (ws != null) showWorkspaceActions(context, ws);
           }
         },
         // [to] is already the index in the list without the dragged row.

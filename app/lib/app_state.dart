@@ -65,6 +65,10 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
+  /// Tabs pinned or unpinned from the phone, from cmux's replies: cmux
+  /// doesn't list which tabs are pinned, so the tab menu goes by these.
+  final Map<String, bool> pinnedTabs = {};
+
   /// Random per app run, for this phone's terminal viewer ids.
   final String deviceTag = List.generate(
     8,

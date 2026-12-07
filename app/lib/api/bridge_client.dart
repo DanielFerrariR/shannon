@@ -291,10 +291,35 @@ class BridgeClient {
   Future<dynamic> tabAction(
     String surfaceId,
     String action, {
+    String? url,
     bool force = false,
   }) => rpc('tab.action', {
     'surface_id': surfaceId,
     'action': action,
+    'url': ?url,
+    if (force) 'force': true,
+  });
+
+  /// Moves a tab to the end of another workspace, without focusing it.
+  Future<dynamic> moveSurface(String surfaceId, String workspaceId) => rpc(
+    'surface.move',
+    {'surface_id': surfaceId, 'workspace_id': workspaceId, 'focus': false},
+  );
+
+  /// One of the Mac workspace menu's actions (cmux's workspace.action), such
+  /// as pin, set-color or close-below. [force] closes workspaces with a
+  /// running program too: only after the phone has asked.
+  Future<dynamic> workspaceAction(
+    String workspaceId,
+    String action, {
+    String? color,
+    String? description,
+    bool force = false,
+  }) => rpc('workspace.action', {
+    'workspace_id': workspaceId,
+    'action': action,
+    'color': ?color,
+    'description': ?description,
     if (force) 'force': true,
   });
 
@@ -324,6 +349,14 @@ class BridgeClient {
       });
     } catch (_) {}
   }
+
+  /// Removes one notification, as clearing it in the Mac's list does.
+  Future<dynamic> dismissNotification(String id) =>
+      rpc('notification.dismiss', {'id': id});
+
+  /// Dismisses every notification of a workspace.
+  Future<dynamic> clearWorkspaceNotifications(String workspaceId) =>
+      rpc('notification.clear', {'tab_id': workspaceId});
 
   // Markdown / browser / snapshots ----------------------------------------------
 

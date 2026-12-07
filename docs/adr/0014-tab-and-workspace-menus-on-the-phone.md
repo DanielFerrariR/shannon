@@ -1,0 +1,60 @@
+# ADR-0014: The Mac's tab and workspace menus on the phone
+
+- **Status:** Accepted
+- **Date:** 2026-12-07
+
+## Context
+
+cmux's right-click menus on a tab and on a workspace hold most of what you
+do with them: close the ones around it, move it, pin it, color it, mark it
+read. The phone had a few of these items. It shows one tab at a time, has no
+Mac windows and no Finder, and runs only what the bridge allows (ADR-0003),
+so not every Mac item makes sense there. The Mac's notifications panel (the
+bell) had no phone counterpart either: once a system alert was gone, only a
+dot was left.
+
+## Decision
+
+- **Same menus, same order, same groups.** A long press (or a tap on the
+  selected tab) opens a bottom sheet with the Mac's items, split by dividers
+  where the Mac splits them. Items that can't apply right now are dimmed,
+  not hidden, as on the Mac. Submenus (Move tab, Move to group, Workspace
+  color, Notifications) open a second sheet.
+- **Through cmux's own menu actions.** `tab.action` and `workspace.action`
+  do what the Mac's menus do; `surface.move` moves a tab to another
+  workspace; `notification.dismiss` clears one notification. The bridge
+  allows these four. None runs code or reads files.
+- **Tab menu on the phone:** Rename; Close, Close to the left, Close to the
+  right, Close others, Move tab (new workspace or any other); New terminal
+  or browser tab to the right; Pin or Unpin; Mark as read or unread; Copy
+  IDs. Plus the phone's own Fit to phone.
+- **Workspace menu on the phone:** Pin or Unpin; New group from workspace;
+  Move to group; Remove from group (the phone's own); Rename; Edit
+  description; Workspace color (clear, a custom `#RRGGBB`, or cmux's 16
+  named colors); Move up, down, to top; Close, Close others, below, above; Mark as read or unread;
+  Clear latest notification; Notifications; Copy workspace ID; Show on Mac.
+- **A bell in the app bar** opens the notifications, newest first, like the
+  Mac's panel: Jump to latest, Clear all, tap to open the tab, swipe to
+  clear one. It carries the unread dot that the menu button had.
+- **Not on the phone:**
+  - *Move to left or right pane, Full width tab, Fork conversation to the
+    right or to…*: they arrange panes side by side, and the phone shows one
+    tab at a time. Fork could come back as "fork to a new tab" one day.
+  - *Move workspace to window, Show in Finder*: no Mac windows or Finder on
+    the phone.
+  - *Mute workspace notifications*: cmux has no socket method for it.
+  - *Copy workspace link*: the link opens only on the Mac.
+  - *Forward notifications to my iPhone*: the phone is where they go; the
+    bell's sheet links to Shannon's notification settings instead.
+
+## Consequences
+
+- cmux doesn't report which tabs are pinned or marked unread by hand, so
+  the tab menu goes by what the phone did (the reply to Pin) and by the
+  tab's notifications. A tab pinned on the Mac shows "Pin tab" and no pin
+  on the phone; pinning it again is harmless.
+- "To the left" and "to the right" follow cmux, within the tab's pane. The
+  phone's strip lists panes one after another, so a tab with nothing beside
+  it on the phone has nothing beside it on the Mac either.
+- An older bridge refuses the new methods with 403; the app then asks for a
+  bridge update instead of showing the error.

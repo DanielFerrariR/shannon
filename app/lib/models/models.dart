@@ -2,8 +2,10 @@ import 'dart:math' show max, min;
 import 'dart:ui' show Color;
 
 import 'mac_themes.dart';
+import 'notification.dart';
 
 export 'mac_themes.dart';
+export 'notification.dart';
 
 Color? parseHexColor(Object? v) {
   if (v is! String) return null;
@@ -19,6 +21,7 @@ Color? parseHexColor(Object? v) {
 String? _str(Object? v) => v is String && v.isNotEmpty ? v : null;
 int _int(Object? v, [int fallback = 0]) => v is num ? v.toInt() : fallback;
 bool _bool(Object? v) => v == true;
+
 List<Map<String, dynamic>> _maps(Object? v) => v is List
     ? v
           .whereType<Map<Object?, Object?>>()
@@ -330,39 +333,6 @@ String _humanState(String s) {
     default:
       return _titleCase(s.replaceAll('_', ' '));
   }
-}
-
-class CmuxNotification {
-  CmuxNotification({
-    required this.id,
-    this.title,
-    this.subtitle,
-    this.body,
-    this.tabTitle,
-    this.workspaceId,
-    this.surfaceId,
-    this.isRead = false,
-  });
-
-  final String id;
-  final String? title;
-  final String? subtitle;
-  final String? body;
-  final String? tabTitle;
-  final String? workspaceId;
-  final String? surfaceId;
-  final bool isRead;
-
-  factory CmuxNotification.fromJson(Map<String, dynamic> j) => CmuxNotification(
-    id: j['id'] as String? ?? '',
-    title: _str(j['title']),
-    subtitle: _str(j['subtitle']),
-    body: _str(j['body']),
-    tabTitle: _str(j['tab_title']),
-    workspaceId: _str(j['workspace_id']),
-    surfaceId: _str(j['surface_id']),
-    isRead: _bool(j['is_read']),
-  );
 }
 
 /// cmux's sidebar colors (Selection Highlight, Notification Badge, Pane

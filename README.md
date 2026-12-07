@@ -39,6 +39,8 @@ Screens from a mock Mac with an invented project (see `mock/`), not real session
 - **Browser tabs** show a phone-sized copy of the page, run by the bridge in a hidden headless Chrome on the Mac (needs Google Chrome, Chromium, Edge or Brave installed). It opens the Mac tab's page and follows it when the Mac tab moves. Frames stream in as the page changes, and you use it like a phone browser: your finger scrolls and taps the copy, and tapping a text field opens the phone's keyboard to type into it. The Mac's tab never changes. It's a separate browser: it doesn't share the Mac tab's logins or state, but it runs on the Mac, so localhost pages work. You can also open the page on the phone. ⋮ → **Screenshot page** or **Screenshot section** (drag a box) copies a screenshot, like cmux: paste it into a message and it becomes an image chip.
 - **Notifications.** "Claude finished" and "Agent is asking a question" arrive as phone notifications, and tapping one opens that tab. There's no Google or Apple push: on Android a small foreground service keeps a stream open over your tailnet. On iPhone the stream runs while Shannon is open; in the background iOS only lets it check every 15 minutes or more, so alerts can arrive late.
 - **Create workspaces and terminals**, and rename or close them.
+- **The Mac's tab and workspace menus.** Long-press a tab or a workspace for the same menu as a right-click on the Mac: close the tabs or workspaces around it, move a tab to another workspace, pin, color, describe, reorder, mark read or unread, copy IDs. Items about panes side by side, Mac windows or Finder are left out ([ADR-0014](docs/adr/0014-tab-and-workspace-menus-on-the-phone.md)).
+- **A notifications list.** The bell shows every notification, newest first, like the Mac's panel: tap one to open its tab, swipe to clear it.
 
 ## How it works
 
@@ -48,7 +50,7 @@ Phone app   ──HTTP + SSE, bearer token──▶ cmux-bridge (Node, on the Ma
 ```
 
 `bridge/cmux-bridge.mjs` is a small Node server with no dependencies. It exposes an **allowlisted** subset of the cmux socket API (the list is `bridge/allowlist.mjs`):
-- tree and state, terminal replay/input, workspaces and tabs, notifications;
+- tree and state, terminal replay/input, workspaces and tabs (including the actions of cmux's tab and workspace menus, and moving a tab to another workspace), notifications;
 - frames of the phone-sized browser copy (streamed while its tab is open on the phone), plus touches, scrolls and typing on it (web pages only: `http` and `https`, never `file:`), and screenshots of it, saved with the attachments below;
 - markdown files that are already open in a tab;
 - the transcript of the Claude Code session cmux reports in a terminal (only files under `~/.claude/projects`);

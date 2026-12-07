@@ -4,51 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_state.dart';
 import '../models/models.dart';
 import '../theme.dart';
-import '../widgets/dialogs.dart';
 import 'tab_strip.dart';
-
-/// Picks a group for [ws], or makes a new one around it.
-Future<void> moveToGroup(
-  BuildContext context,
-  AppState app,
-  WorkspaceInfo ws,
-) async {
-  final groups = [
-    for (final g in app.state?.groups ?? const <WorkspaceGroup>[])
-      if (g.id != ws.groupId) g,
-  ];
-  final choice = await showModalBottomSheet<String>(
-    context: context,
-    showDragHandle: true,
-    builder: (c) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(title: Text('Move "${ws.title}" to')),
-          for (final g in groups)
-            ListTile(
-              leading: const Icon(Icons.folder),
-              title: Text(g.name),
-              onTap: () => Navigator.pop(c, g.id),
-            ),
-          ListTile(
-            leading: const Icon(Icons.create_new_folder_outlined),
-            title: const Text('New group…'),
-            onTap: () => Navigator.pop(c, ''),
-          ),
-        ],
-      ),
-    ),
-  );
-  if (choice == null || !context.mounted) return;
-  if (choice.isNotEmpty) {
-    await app.client.addToGroup(choice, ws.id);
-    return;
-  }
-  final name = await promptText(context, 'New group');
-  if (name == null || name.isEmpty) return;
-  await app.client.createGroup(name, workspaceIds: [ws.id]);
-}
 
 class WorkspaceCard extends StatelessWidget {
   const WorkspaceCard({super.key, required this.ws});
@@ -209,10 +165,11 @@ class WorkspaceCard extends StatelessWidget {
   ) {
     return Row(
       children: [
+        // Like cmux: a pin before the title, in the title's color.
         if (ws.isPinned)
           Padding(
-            padding: const EdgeInsets.only(right: 4),
-            child: Icon(Icons.push_pin, size: 12, color: mutedColor),
+            padding: const EdgeInsets.only(right: 6),
+            child: Icon(Icons.push_pin, size: 15, color: titleColor),
           ),
         // Like cmux: the unread count leads the title.
         if (unread > 0) ...[
@@ -336,90 +293,4 @@ class WorkspaceCard extends StatelessWidget {
           ),
         ],
       );
-
-  static Future<void> workspaceActions(
-    BuildContext from,
-    WorkspaceInfo ws,
-  ) async {
-    // Same as showTabActions: don't depend on the card staying mounted.
-    final context = Navigator.of(from).context;
-    final app = AppStateScope.read(context);
-    final action = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (c) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(title: Text(ws.title)),
-            ListTile(
-              leading: const Icon(Icons.desktop_mac_outlined),
-              title: const Text('Show on Mac'),
-              onTap: () => Navigator.pop(c, 'select'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.edit),
-              title: const Text('Rename'),
-              onTap: () => Navigator.pop(c, 'rename'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.drive_file_move_outline),
-              title: const Text('Move to group…'),
-              onTap: () => Navigator.pop(c, 'move'),
-            ),
-            if (ws.groupId != null)
-              ListTile(
-                leading: const Icon(Icons.folder_off_outlined),
-                title: const Text('Remove from group'),
-                onTap: () => Navigator.pop(c, 'ungroup'),
-              ),
-            ListTile(
-              leading: const Icon(Icons.close),
-              title: const Text('Close workspace'),
-              onTap: () => Navigator.pop(c, 'close'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (action == null || !context.mounted) return;
-    try {
-      switch (action) {
-        case 'select':
-          await app.client.selectWorkspaceOnMac(ws.id);
-          break;
-        case 'rename':
-          final name = await promptText(
-            context,
-            'Rename workspace',
-            initial: ws.title,
-          );
-          if (name != null && name.isNotEmpty) {
-            await app.client.renameWorkspace(ws.id, name);
-          }
-          break;
-        case 'move':
-          await moveToGroup(context, app, ws);
-          break;
-        case 'ungroup':
-          await app.client.removeFromGroup(ws.id);
-          break;
-        case 'close':
-          if (!context.mounted) return;
-          final ok = await confirm(
-            context,
-            'Close "${ws.title}"?',
-            'This closes the workspace and its tabs on the Mac too, ending anything running in them.',
-          );
-          if (ok) await app.client.closeWorkspace(ws.id);
-          break;
-      }
-      await app.refresh();
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$e')));
-      }
-    }
-  }
 }

@@ -16,6 +16,9 @@ export function startFakeCmux(socketPath, world) {
     'surface.input_state': (p) => world.inputState(p.surface_id),
     'surface.send_text': (p) => (world.typeText(p.surface_id, String(p.text ?? '')), {}),
     'terminal.paste': (p) => (world.typeText(p.surface_id, String(p.text ?? '')), {}),
+    // Like cmux, Pin answers with the tab's new state.
+    'tab.action': (p) =>
+      p.action === 'pin' || p.action === 'unpin' ? { pinned: p.action === 'pin' } : {},
     'surface.send_key': (p) => (world.pressKey(p.surface_id, String(p.key ?? '')), {}),
   };
 

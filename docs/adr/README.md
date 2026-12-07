@@ -38,3 +38,4 @@ bug fixes and refactors that don't change one of these.
 | [0011](0011-phone-picks-light-or-dark.md) | The phone may show cmux's light or dark theme | Accepted |
 | [0012](0012-mock-mac-for-dev-and-store-images.md) | A mock Mac for dev and the store images | Accepted |
 | [0013](0013-play-bundle-built-locally.md) | The Play bundle is built locally | Accepted |
+| [0014](0014-tab-and-workspace-menus-on-the-phone.md) | The Mac's tab and workspace menus on the phone | Accepted |

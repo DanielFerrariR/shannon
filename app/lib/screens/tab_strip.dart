@@ -5,6 +5,7 @@ import '../models/models.dart';
 import '../theme.dart';
 import '../widgets/claude_mark.dart';
 import '../widgets/dialogs.dart';
+import 'tab_actions.dart';
 
 /// cmux status icons are SF Symbol names; these are the Material look-alikes.
 IconData sfSymbolIcon(String? name) {
@@ -156,6 +157,7 @@ class _TabStripState extends State<TabStrip> {
     final key = _keys.putIfAbsent(s.id, GlobalKey.new);
     final agent = ws.agentFor(s.id);
     final unread = (app.state?.unreadForSurface(s.id) ?? 0) > 0;
+    final pinned = app.pinnedTabs[s.id] ?? false;
     // Like cmux's tab bar: flat tabs split by hairlines; the selected one
     // has the content's background, open to it below, with a strip in the
     // macOS accent along its top edge and an x to close it.
@@ -224,7 +226,14 @@ class _TabStripState extends State<TabStrip> {
                   ),
                 ),
               ],
-              if (selected)
+              // Like cmux: a pinned tab ends in a pin, not an x; the menu
+              // still closes it.
+              if (pinned)
+                Padding(
+                  padding: EdgeInsets.only(left: 8, right: selected ? 10 : 0),
+                  child: Icon(Icons.push_pin, size: 14, color: t.muted),
+                )
+              else if (selected)
                 IconButton(
                   icon: Icon(Icons.close, size: 16, color: t.muted),
                   tooltip: 'Close tab',
@@ -239,128 +248,40 @@ class _TabStripState extends State<TabStrip> {
   }
 }
 
-Future<void> showTabActions(
-  BuildContext from,
-  WorkspaceInfo ws,
-  SurfaceInfo s,
-) async {
-  // The tab chip that opened this can be rebuilt by the next refresh while
-  // the menu is open, which would end the flow silently. The navigator stays.
-  final context = Navigator.of(from).context;
-  final app = AppStateScope.read(context);
-  final action = await showModalBottomSheet<String>(
-    context: context,
-    showDragHandle: true,
-    builder: (c) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            title: Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: Text(s.kind),
-          ),
-          // Not for a tab showing Claude's conversation: that is laid out
-          // for the phone already.
-          if (s.isTerminal &&
-              (!app.agentConversations ||
-                  app.transcripts[s.id]?.available != true))
-            SwitchListTile(
-              secondary: const Icon(Icons.fit_screen),
-              value: app.fitToPhone(s.id),
-              title: const Text('Fit to phone'),
-              subtitle: const Text(
-                'Size the Mac terminal to the phone while you view it here, '
-                'so programs lay out for the phone. It gets its size back '
-                'when you leave.',
-              ),
-              onChanged: (v) {
-                app.setFitToPhone(s.id, v);
-                Navigator.pop(c);
-              },
-            ),
-          ListTile(
-            leading: const Icon(Icons.edit),
-            title: const Text('Rename tab'),
-            onTap: () => Navigator.pop(c, 'rename'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.close),
-            title: const Text('Close tab'),
-            onTap: () => Navigator.pop(c, 'close'),
-          ),
-          if (ws.surfaces.length > 1)
-            ListTile(
-              leading: const Icon(Icons.clear_all),
-              title: const Text('Close other tabs'),
-              onTap: () => Navigator.pop(c, 'close-others'),
-            ),
-          ListTile(
-            leading: const Icon(Icons.open_in_new),
-            title: const Text('Move to new workspace'),
-            onTap: () => Navigator.pop(c, 'move'),
-          ),
-        ],
-      ),
-    ),
+/// Asks for a URL; a bare host gets http:// for localhost, else https://.
+Future<String?> promptUrl(BuildContext context) async {
+  final v = await promptText(
+    context,
+    'New browser tab',
+    hint: 'URL, e.g. localhost:3000',
   );
-  if (!context.mounted || action == null) return;
-  try {
-    if (action == 'rename') {
-      final name = await promptText(context, 'Rename tab', initial: s.title);
-      if (name != null && name.isNotEmpty) {
-        await app.client.renameSurface(s.id, name);
-      }
-    } else if (action == 'close-others') {
-      final n = ws.surfaces.length - 1;
-      final ok = await confirm(
-        context,
-        n == 1 ? 'Close the other tab?' : 'Close the other $n tabs?',
-        'This closes them on the Mac too, ending anything running in them.',
-      );
-      if (ok) await app.client.tabAction(s.id, 'close-others', force: true);
-    } else if (action == 'move') {
-      final r = await app.client.tabAction(s.id, 'move-to-new-workspace');
-      final id = r is Map ? r['created_workspace_id'] as String? : null;
-      await app.refresh(force: true);
-      // Follow the tab to its new workspace.
-      if (id != null) app.selectWorkspace(id);
+  if (v == null || v.isEmpty) return null;
+  return v.contains('://')
+      ? v
+      : RegExp(r'^(localhost|127\.0\.0\.1)(:|/|$)').hasMatch(v)
+      ? 'http://$v'
+      : 'https://$v';
+}
+
+/// Shows the new tab [id] once the state lists it.
+Future<void> showNewTab(AppState app, String? id) async {
+  for (var i = 0; i < 10 && id != null; i++) {
+    await app.refresh(force: true);
+    if (app.selectedWorkspace?.surfaces.any((x) => x.id == id) ?? false) {
+      app.selectSurface(id);
       return;
-    } else if (action == 'close') {
-      await _confirmClose(context, app, s);
     }
-    await app.refresh();
-  } catch (e) {
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
-    }
+    await Future<void>.delayed(const Duration(milliseconds: 300));
   }
 }
 
 /// Asks for a URL and opens it in a new browser tab, then shows it.
 Future<void> newBrowserTab(BuildContext context, WorkspaceInfo ws) async {
   final app = AppStateScope.read(context);
-  final v = await promptText(
-    context,
-    'New browser tab',
-    hint: 'URL, e.g. localhost:3000',
-  );
-  if (v == null || v.isEmpty) return;
-  final url = v.contains('://')
-      ? v
-      : RegExp(r'^(localhost|127\.0\.0\.1)(:|/|$)').hasMatch(v)
-      ? 'http://$v'
-      : 'https://$v';
+  final url = await promptUrl(context);
+  if (url == null) return;
   try {
-    final id = await app.client.newBrowser(ws.id, url);
-    // Show it once the next state has it.
-    for (var i = 0; i < 10 && id != null; i++) {
-      await app.refresh(force: true);
-      if (app.selectedWorkspace?.surfaces.any((x) => x.id == id) ?? false) {
-        app.selectSurface(id);
-        break;
-      }
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-    }
+    await showNewTab(app, await app.client.newBrowser(ws.id, url));
   } catch (e) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
@@ -368,7 +289,7 @@ Future<void> newBrowserTab(BuildContext context, WorkspaceInfo ws) async {
   }
 }
 
-Future<void> _confirmClose(
+Future<void> confirmClose(
   BuildContext context,
   AppState app,
   SurfaceInfo s,
@@ -385,7 +306,7 @@ Future<void> _confirmClose(
 Future<void> closeTab(BuildContext context, SurfaceInfo s) async {
   final app = AppStateScope.read(context);
   try {
-    await _confirmClose(context, app, s);
+    await confirmClose(context, app, s);
     await app.refresh();
   } catch (e) {
     if (context.mounted) {

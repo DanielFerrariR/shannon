@@ -34,9 +34,14 @@ export const ALLOWED_METHODS = new Set([
   'workspace.group.ungroup',
   'workspace.group.move',
   'workspace.reorder',
+  // The Mac's workspace menu: pin, color, description, move, close others,
+  // mark read or unread.
+  'workspace.action',
   'surface.list',
   'surface.create',
   'surface.close',
+  // Moves a tab to another workspace (the tab menu's Move tab).
+  'surface.move',
   'surface.focus',
   'surface.action',
   'tab.action',
@@ -54,6 +59,7 @@ export const ALLOWED_METHODS = new Set([
   'notification.list',
   'notification.mark_read',
   'notification.clear',
+  'notification.dismiss',
   'notification.feed.list',
   'feed.list',
 ]);

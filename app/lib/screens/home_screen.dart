@@ -7,6 +7,7 @@ import '../views/browser_view.dart';
 import '../views/other_views.dart';
 import '../views/terminal_view.dart';
 import 'bridge_help_screen.dart';
+import 'notifications_sheet.dart';
 import 'settings_screen.dart';
 import 'sidebar.dart';
 import 'tab_strip.dart';
@@ -73,14 +74,7 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         titleSpacing: 0,
         leading: IconButton(
-          icon: Badge(
-            isLabelVisible:
-                (app.state?.notifications.where((n) => !n.isRead).length ?? 0) >
-                0,
-            backgroundColor: t.attention,
-            smallSize: 8,
-            child: const Icon(Icons.menu),
-          ),
+          icon: const Icon(Icons.menu),
           onPressed: () => _scaffold.currentState?.openDrawer(),
         ),
         title: Row(
@@ -112,7 +106,21 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
-        actions: [if (ws != null) NewTabButtons(workspace: ws)],
+        actions: [
+          // The Mac's bell: its dot says something is unread anywhere.
+          IconButton(
+            icon: Badge(
+              isLabelVisible:
+                  app.state?.notifications.any((n) => !n.isRead) ?? false,
+              backgroundColor: t.attention,
+              smallSize: 8,
+              child: const Icon(Icons.notifications_none),
+            ),
+            tooltip: 'Notifications',
+            onPressed: () => showNotifications(context),
+          ),
+          if (ws != null) NewTabButtons(workspace: ws),
+        ],
         bottom: ws == null
             ? null
             : PreferredSize(

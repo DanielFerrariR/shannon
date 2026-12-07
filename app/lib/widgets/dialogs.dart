@@ -5,6 +5,7 @@ Future<String?> promptText(
   String title, {
   String initial = '',
   String? hint,
+  bool multiline = false,
 }) {
   final ctl = TextEditingController(text: initial);
   return showDialog<String>(
@@ -14,6 +15,9 @@ Future<String?> promptText(
       content: TextField(
         controller: ctl,
         autofocus: true,
+        minLines: 1,
+        maxLines: multiline ? 6 : 1,
+        keyboardType: multiline ? TextInputType.multiline : null,
         decoration: InputDecoration(hintText: hint),
       ),
       actions: [
