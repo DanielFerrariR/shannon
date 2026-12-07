@@ -26,8 +26,7 @@ dot was left.
   allows these four. None runs code or reads files.
 - **Tab menu on the phone:** Rename; Close, Close to the left, Close to the
   right, Close others, Move tab (new workspace or any other); New terminal
-  or browser tab to the right; Pin or Unpin; Mark as read or unread; Copy
-  IDs. Plus the phone's own Fit to phone.
+  or browser tab to the right; Mark as read or unread; Copy IDs. Plus the phone's own Fit to phone.
 - **Workspace menu on the phone:** Pin or Unpin; New group from workspace;
   Move to group; Remove from group (the phone's own); Rename; Edit
   description; Workspace color (clear, a custom `#RRGGBB`, or cmux's 16
@@ -41,6 +40,9 @@ dot was left.
   - *Move to left or right pane, Full width tab, Fork conversation to the
     right or to…*: they arrange panes side by side, and the phone shows one
     tab at a time. Fork could come back as "fork to a new tab" one day.
+  - *Pin tab*: cmux doesn't report which tabs are pinned, so the phone
+    could neither show the pin nor say "Pin" or "Unpin" right. Workspaces
+    keep Pin: cmux reports theirs.
   - *Move workspace to window, Show in Finder*: no Mac windows or Finder on
     the phone.
   - *Mute workspace notifications*: cmux has no socket method for it.
@@ -50,10 +52,8 @@ dot was left.
 
 ## Consequences
 
-- cmux doesn't report which tabs are pinned or marked unread by hand, so
-  the tab menu goes by what the phone did (the reply to Pin) and by the
-  tab's notifications. A tab pinned on the Mac shows "Pin tab" and no pin
-  on the phone; pinning it again is harmless.
+- cmux doesn't report which tabs are marked unread by hand, so the tab
+  menu offers "Mark as read" or "unread" by the tab's notifications.
 - "To the left" and "to the right" follow cmux, within the tab's pane. The
   phone's strip lists panes one after another, so a tab with nothing beside
   it on the phone has nothing beside it on the Mac either.

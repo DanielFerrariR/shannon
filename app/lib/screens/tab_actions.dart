@@ -11,6 +11,8 @@ import 'tab_strip.dart';
 /// The Mac's tab context menu, in its order and groups. Left out on
 /// purpose (ADR-0014): Move to left/right pane, Fork conversation, Full
 /// width tab: the phone shows one tab at a time, not panes side by side.
+/// Pin tab: cmux doesn't say which tabs are pinned, so the phone couldn't
+/// show it.
 Future<void> showTabActions(
   BuildContext from,
   WorkspaceInfo ws,
@@ -22,7 +24,6 @@ Future<void> showTabActions(
   final app = AppStateScope.read(context);
   final beside = tabsBeside(ws.surfaces, s.id);
   final unread = (app.state?.unreadForSurface(s.id) ?? 0) > 0;
-  final pinned = app.pinnedTabs[s.id] ?? false;
   final action = await showMenuSheet<String>(
     context,
     title: s.title,
@@ -92,9 +93,6 @@ Future<void> showTabActions(
         ),
       ],
       [
-        pinned
-            ? const MenuEntry('unpin', 'Unpin tab', icon: Icons.push_pin)
-            : const MenuEntry('pin', 'Pin tab', icon: Icons.push_pin_outlined),
         unread
             ? const MenuEntry(
                 'mark-read',
@@ -171,10 +169,6 @@ Future<void> _run(
         r is Map ? r['created_surface_id'] as String? : null,
       );
       return;
-    case 'pin' || 'unpin':
-      final r = await app.client.tabAction(s.id, action);
-      final now = r is Map ? r['pinned'] : null;
-      app.pinnedTabs[s.id] = now is bool ? now : action == 'pin';
     case 'mark-read':
       await app.client.clearSurfaceNotifications(ws.id, s.id);
     case 'mark-unread':

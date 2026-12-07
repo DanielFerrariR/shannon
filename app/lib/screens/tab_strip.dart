@@ -157,7 +157,6 @@ class _TabStripState extends State<TabStrip> {
     final key = _keys.putIfAbsent(s.id, GlobalKey.new);
     final agent = ws.agentFor(s.id);
     final unread = (app.state?.unreadForSurface(s.id) ?? 0) > 0;
-    final pinned = app.pinnedTabs[s.id] ?? false;
     // Like cmux's tab bar: flat tabs split by hairlines; the selected one
     // has the content's background, open to it below, with a strip in the
     // macOS accent along its top edge and an x to close it.
@@ -226,14 +225,7 @@ class _TabStripState extends State<TabStrip> {
                   ),
                 ),
               ],
-              // Like cmux: a pinned tab ends in a pin, not an x; the menu
-              // still closes it.
-              if (pinned)
-                Padding(
-                  padding: EdgeInsets.only(left: 8, right: selected ? 10 : 0),
-                  child: Icon(Icons.push_pin, size: 14, color: t.muted),
-                )
-              else if (selected)
+              if (selected)
                 IconButton(
                   icon: Icon(Icons.close, size: 16, color: t.muted),
                   tooltip: 'Close tab',
