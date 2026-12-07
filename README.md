@@ -191,7 +191,7 @@ Then, in App Store Connect, add the build to the new App Store version and submi
 ## Notes and limits
 
 - **One Mac at a time.**
-- **Browser tabs show a separate copy of the page**, not the Mac's tab itself, streamed as JPEG frames (up to about 15 a second), so video and fast animation are choppy. With an older bridge, or in the web build, frames come about once a second and a box types into the page.
+- **Browser tabs show a separate copy of the page**, not the Mac's tab itself, streamed as JPEG frames (up to about 15 a second), so video and fast animation are choppy. With an older bridge, or in the web build, frames come about once a second and typing into the page needs the bridge updated.
 - **Tabs that are neither terminals, markdown nor browsers** (diff, file preview…) show a snapshot of the cmux window.
 - **The bridge relies on cmux socket methods** that cmux's own mobile app uses (`mobile.workspace.list`, `terminal.replay` and its viewport reports). A cmux update could change them.
 

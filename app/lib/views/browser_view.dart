@@ -3,8 +3,8 @@
 ///
 /// Frames stream in as the page changes; the finger and the keyboard act on
 /// the page directly. With a bridge from before streaming (or on the web,
-/// which can't read a stream), frames are polled about once a second, taps
-/// and flicks are sent on release, and a box types into the page.
+/// which can't read a stream), frames are polled about once a second and
+/// taps and flicks are sent on release.
 library;
 
 import 'dart:async';
@@ -34,7 +34,6 @@ class BrowserTab extends StatefulWidget {
 class _BrowserTabState extends State<BrowserTab> with ActivePolling {
   Uint8List? _frame;
   String? _url;
-  String? _title;
   double? _cssWidth;
   double? _cssHeight;
   String? _error;
@@ -54,7 +53,6 @@ class _BrowserTabState extends State<BrowserTab> with ActivePolling {
 
   final _input = InputQueue();
   final _keyboard = FocusNode();
-  final _typeCtl = TextEditingController();
 
   String get _sid => widget.surface.id;
   BridgeClient get _client => AppStateScope.read(context).client;
@@ -83,7 +81,6 @@ class _BrowserTabState extends State<BrowserTab> with ActivePolling {
     _restart?.cancel();
     _stream?.cancel();
     _keyboard.dispose();
-    _typeCtl.dispose();
     super.dispose();
   }
 
@@ -143,7 +140,6 @@ class _BrowserTabState extends State<BrowserTab> with ActivePolling {
       case 'info':
         setState(() {
           _url = e.data['url'] as String?;
-          _title = e.data['title'] as String?;
         });
         // The page's field lost focus (a search sent, say): the keyboard goes.
         if (e.data['editable'] != true && _keyboard.hasFocus) {
@@ -190,7 +186,6 @@ class _BrowserTabState extends State<BrowserTab> with ActivePolling {
       setState(() {
         if (b64 != null) _frame = base64Decode(b64);
         _url = r['url'] as String?;
-        _title = r['title'] as String?;
         _cssWidth = (r['css_width'] as num?)?.toDouble();
         _cssHeight = (r['css_height'] as num?)?.toDouble();
         _error = null;
@@ -237,13 +232,6 @@ class _BrowserTabState extends State<BrowserTab> with ActivePolling {
     }
   }
 
-  void _sendType() {
-    final text = _typeCtl.text;
-    if (text.isEmpty) return;
-    _act(() => _client.browserType(_sid, text));
-    _typeCtl.clear();
-  }
-
   void _pickedSection(Offset a, Offset b, BoxConstraints c) {
     final cssW = _cssWidth ?? c.maxWidth;
     final scale = cssW / c.maxWidth;
@@ -267,7 +255,6 @@ class _BrowserTabState extends State<BrowserTab> with ActivePolling {
     return Column(
       children: [
         BrowserToolbar(
-          title: _title,
           url: _url,
           onNav: (action, {url}) =>
               _act(() => _client.browserNav(_sid, action, url: url)),
@@ -325,7 +312,6 @@ class _BrowserTabState extends State<BrowserTab> with ActivePolling {
             },
           ),
         ),
-        if (_legacy) _typeBar(t),
       ],
     );
   }
@@ -360,39 +346,4 @@ class _BrowserTabState extends State<BrowserTab> with ActivePolling {
       child: image,
     );
   }
-
-  /// With an older bridge: type here, then send it to the page's field.
-  Widget _typeBar(ThemeController t) => Container(
-    color: t.surface,
-    padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
-    child: SafeArea(
-      top: false,
-      child: Row(
-        children: [
-          Expanded(
-            child: TextField(
-              controller: _typeCtl,
-              decoration: const InputDecoration(
-                hintText: 'Type into the focused field',
-              ),
-              onSubmitted: (_) => _sendType(),
-            ),
-          ),
-          const SizedBox(width: 4),
-          IconButton(
-            icon: const Icon(Icons.keyboard_return),
-            style: kCompactIconButton,
-            tooltip: 'Enter',
-            onPressed: () => _act(() => _client.browserPress(_sid, 'Enter')),
-          ),
-          const SizedBox(width: 4),
-          IconButton(
-            icon: Icon(Icons.send, color: t.accent),
-            style: kCompactIconButton,
-            onPressed: _sendType,
-          ),
-        ],
-      ),
-    ),
-  );
 }
