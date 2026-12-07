@@ -51,7 +51,7 @@ class ComposerCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(20 + pad),
           border: Border.all(
             color: focused ? theme.accent : theme.inputBorder,
-            width: focused ? 1.5 : 1,
+            width: focused ? 2 : 1,
           ),
         ),
         child: Padding(
