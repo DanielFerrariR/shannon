@@ -50,15 +50,9 @@ class _SidebarState extends State<Sidebar> {
                       color: t.accent,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      app.connection.host,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: t.muted),
-                    ),
-                  ),
+                  // The Mac's address is in Settings: Shannon pairs with
+                  // one Mac, so it would only repeat itself here.
+                  const Spacer(),
                   IconButton(
                     icon: const Icon(Icons.settings_outlined, size: 20),
                     onPressed: () {
