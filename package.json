@@ -10,7 +10,12 @@
     "mock:web": "node mock/serve.mjs --web",
     "dev": "adb reverse tcp:7801 tcp:7801 || true; cd app && flutter run --dart-define-from-file=env.dev.json",
     "web:build": "cd app && flutter build web --dart-define-from-file=env.dev.web.json",
-    "dev:web": "pnpm web:build && node mock/serve.mjs --web"
+    "dev:web": "pnpm web:build && node mock/serve.mjs --web",
+    "web:build:unpaired": "cd app && flutter build web --base-href /unpaired/ --output build/web-unpaired",
+    "store:capture": "node store/capture.mjs",
+    "store:compose": "node store/compose.mjs",
+    "store:screenshots": "pnpm web:build && pnpm web:build:unpaired && pnpm store:capture && pnpm store:compose",
+    "store:readme": "node store/compose.mjs --readme"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2"

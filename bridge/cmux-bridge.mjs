@@ -272,7 +272,13 @@ async function readMarkdown(surfaceId) {
   if (!MARKDOWN_EXT.has(path.extname(p).toLowerCase())) throw httpError(403, 'not a markdown file');
   const st = fs.statSync(p);
   if (st.size > 2 * 1024 * 1024) throw httpError(413, 'file too large');
-  return { path: p, title: found.surface.title, mtime_ms: st.mtimeMs, content: fs.readFileSync(p, 'utf8') };
+  return { path: homeShort(p), title: found.surface.title, mtime_ms: st.mtimeMs, content: fs.readFileSync(p, 'utf8') };
+}
+
+/** A path under the home folder as ~/…, the way the phone shows it. */
+function homeShort(p) {
+  const home = os.homedir();
+  return p === home || p.startsWith(home + path.sep) ? '~' + p.slice(home.length) : p;
 }
 
 function browserScript(body) {

@@ -42,3 +42,5 @@ __pycache__/
 # Personal Claude Code settings and notes, never shared
 .claude/settings.local.json
 CLAUDE.local.md
+store/out/
+credentials/

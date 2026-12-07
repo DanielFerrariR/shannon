@@ -5,7 +5,10 @@
 // its home folder and socket are the mock's.
 //
 //   pnpm mock            bridge on 127.0.0.1:7801, for `pnpm dev`
-//   pnpm mock --web      also the web build on 127.0.0.1:8090, proxying the API
+//   pnpm mock --web      also the web build on 127.0.0.1:8090, proxying the API,
+//                        an unpaired build under /unpaired/, and
+//                        POST /__mock/select?ws=…&surface=… to pick what the
+//                        Mac has open (the store captures use it)
 //
 // Runs until stopped; the temporary home is deleted on exit.
 
@@ -54,7 +57,7 @@ await new Promise((resolve, reject) => {
 });
 
 let webServer = null;
-if (web) webServer = serveWeb(path.join(root, 'app', 'build', 'web'));
+if (web) webServer = serveWeb(path.join(root, 'app', 'build'));
 
 console.log(`Mock Mac ready: bridge on http://127.0.0.1:${BRIDGE_PORT}${web ? `, web app on http://127.0.0.1:${WEB_PORT}` : ''}`);
 console.log('Stop with Ctrl+C.');
@@ -74,11 +77,15 @@ process.on('SIGTERM', stop);
 bridge.on('exit', stop);
 
 /** The web build, with the bridge's API on the same origin: no CORS needed. */
-function serveWeb(dir) {
+function serveWeb(buildDir) {
   const API = /^\/(health|rpc|state|theme|markdown|transcript|complete|events|upload|browser|phone-browser|window)(\/|$)/;
   const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm', '.png': 'image/png', '.ttf': 'font/ttf', '.otf': 'font/otf', '.css': 'text/css', '.ico': 'image/x-icon' };
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://x');
+    if (url.pathname === '/__mock/select' && req.method === 'POST') {
+      world.select(url.searchParams.get('ws'), url.searchParams.get('surface'));
+      return res.writeHead(204).end();
+    }
     if (API.test(url.pathname)) {
       const proxied = http.request(
         { host: '127.0.0.1', port: BRIDGE_PORT, path: req.url, method: req.method, headers: req.headers },
@@ -91,7 +98,10 @@ function serveWeb(dir) {
       req.pipe(proxied);
       return;
     }
-    let file = path.normalize(path.join(dir, decodeURIComponent(url.pathname)));
+    const unpaired = url.pathname.startsWith('/unpaired/');
+    const dir = path.join(buildDir, unpaired ? 'web-unpaired' : 'web');
+    const rel = unpaired ? url.pathname.slice('/unpaired'.length) : url.pathname;
+    let file = path.normalize(path.join(dir, decodeURIComponent(rel)));
     if (!file.startsWith(dir)) return res.writeHead(403).end();
     if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(dir, 'index.html');
     if (!fs.existsSync(file)) return res.writeHead(404).end('Build the web app first: pnpm web:build');

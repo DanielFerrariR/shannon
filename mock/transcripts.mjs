@@ -18,7 +18,17 @@ export function offlineSync() {
   const read = tool('Read', { file_path: 'src/sync/cache.ts' });
   const edit = tool('Edit', { file_path: 'src/ui/TideChart.tsx' });
   const test = tool('Bash', { command: 'pnpm test', description: 'Run the test suite' });
+  const why = tool('Grep', { pattern: 'fetchForecast', description: 'Find forecast fetches' });
   return [
+    user(0, 'Why does the tide chart go blank at the beach?'),
+    assistant(0, why),
+    done(1, why),
+    assistant(
+      1,
+      text(
+        'The chart fetches the forecast every time it opens, and shows nothing when that fails. With no signal on the beach, the fetch times out after 10 s and the chart stays empty.',
+      ),
+    ),
     user(2, 'Make the tide chart work offline. Beaches often have no signal, so cache the next 7 days of forecasts and refresh them when the phone is back online.'),
     assistant(2, text("I'll cache forecasts per saved beach and refresh stale ones on reconnect. First, the current cache."), read),
     done(3, read),
@@ -70,7 +80,24 @@ export function pushAlerts() {
 /** Landing page: Claude is still working. */
 export function landingPage() {
   const edit = tool('Edit', { file_path: 'src/pages/index.astro' });
+  const look = tool('Read', { file_path: 'src/pages/index.astro' });
   return [
+    user(26, 'What does the landing page hero show today?'),
+    assistant(26, look),
+    done(27, look),
+    assistant(
+      28,
+      text(
+        [
+          'A static photo of Bondi with the tagline **"Know the tide before you go"** and two buttons:',
+          '',
+          '1. **Open the app**, which links to the web app.',
+          '2. **Get it on your phone**, which scrolls to the store badges.',
+          '',
+          'Nothing on it is live yet.',
+        ].join('\n'),
+      ),
+    ),
     user(30, 'Put a live tide chart for Bondi on the landing page hero.'),
     assistant(31, text('Adding the chart component to the hero, fed by the public forecast API.'), edit),
   ];

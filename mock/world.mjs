@@ -74,6 +74,24 @@ const SCREENS = {
     '  {dim}⏵⏵ accept edits on (shift+tab to cycle){/}',
   ],
   [IDS.testsSync]: [
+    '{4}~/code/tidepool{/} {5}offline-sync*{/} {2}❯{/} git status --short',
+    ' {3}M{/} src/sync/cache.ts',
+    ' {3}M{/} src/ui/TideChart.tsx',
+    '{1}??{/} src/sync/reconnect.ts',
+    '{1}??{/} test/reconnect.test.ts',
+    '{4}~/code/tidepool{/} {5}offline-sync*{/} {2}❯{/} pnpm lint',
+    '',
+    '{2}✓{/} Found 0 warnings and 0 errors in 38 files {dim}(84ms){/}',
+    '',
+    '{4}~/code/tidepool{/} {5}offline-sync*{/} {2}❯{/} pnpm build',
+    '',
+    '{6}vite v6.2.1{/} {2}building for production...{/}',
+    '{2}✓{/} 214 modules transformed.',
+    '{dim}dist/{/}index.html                 {dim}0.62 kB{/}',
+    '{dim}dist/{/}{6}assets/index-Cq3x9.css{/}     {dim}8.41 kB{/}',
+    '{dim}dist/{/}{6}assets/index-B7d2k.js{/}    {dim}148.90 kB{/}',
+    '{2}✓ built in 1.82s{/}',
+    '',
     '{4}~/code/tidepool{/} {5}offline-sync*{/} {2}❯{/} pnpm test',
     '',
     ' {2}✓{/} test/cache.test.ts {dim}(18 tests){/} {dim}212ms{/}',
@@ -148,15 +166,24 @@ export function createWorld() {
   // the temporary home, which Claude sessions and tabs point at.
   const shown = (dir) => '/Users/you' + dir.slice(home.length);
   const terminal = (sid, state) => ({ id: sid, agent_source: 'claude', agent_state: state, is_ready: true });
+  // What the Mac has open; the app starts there. Scenes change it.
+  const selected = { ws: IDS.wsSync, surface: { [IDS.wsSync]: IDS.claudeSync } };
+  const mark = (ws) => ({
+    ...ws,
+    is_selected: ws.id === selected.ws,
+    surfaces: ws.surfaces.map((x) => ({
+      ...x,
+      is_focused: x.surface_id === (selected.surface[ws.id] ?? ws.surfaces[0].surface_id),
+    })),
+  });
   const workspaces = () => [
     {
       id: IDS.wsSync,
       title: 'Offline sync',
       current_directory: shown(project),
-      is_selected: true,
       group_id: IDS.groupTidepool,
       surfaces: [
-        { surface_id: IDS.claudeSync, kind: 'terminal', title: 'Offline sync', is_focused: true },
+        { surface_id: IDS.claudeSync, kind: 'terminal', title: 'Offline sync'},
         { surface_id: IDS.planSync, kind: 'markdown', title: 'PLAN.md', file_path: path.join(project, 'docs', 'PLAN.md') },
         { surface_id: IDS.testsSync, kind: 'terminal', title: 'pnpm test' },
       ],
@@ -168,7 +195,7 @@ export function createWorld() {
       current_directory: shown(project),
       group_id: IDS.groupTidepool,
       unread_count: asking.has(IDS.claudePush) ? 1 : 0,
-      surfaces: [{ surface_id: IDS.claudePush, kind: 'terminal', title: 'Push alerts', is_focused: true }],
+      surfaces: [{ surface_id: IDS.claudePush, kind: 'terminal', title: 'Push alerts'}],
       terminals: [terminal(IDS.claudePush, asking.has(IDS.claudePush) ? 'needsInput' : 'idle')],
     },
     {
@@ -176,7 +203,7 @@ export function createWorld() {
       title: 'Landing page',
       current_directory: shown(site),
       surfaces: [
-        { surface_id: IDS.claudeSite, kind: 'terminal', title: 'Landing page', is_focused: true },
+        { surface_id: IDS.claudeSite, kind: 'terminal', title: 'Landing page'},
         { surface_id: IDS.devSite, kind: 'terminal', title: 'pnpm dev' },
       ],
       terminals: [terminal(IDS.claudeSite, 'running'), { id: IDS.devSite, is_ready: true }],
@@ -185,7 +212,7 @@ export function createWorld() {
       id: IDS.wsDotfiles,
       title: 'dotfiles',
       current_directory: shown(dotfiles),
-      surfaces: [{ surface_id: IDS.shellDotfiles, kind: 'terminal', title: 'zsh', is_focused: true }],
+      surfaces: [{ surface_id: IDS.shellDotfiles, kind: 'terminal', title: 'zsh'}],
       terminals: [{ id: IDS.shellDotfiles, is_ready: true }],
     },
   ];
@@ -199,8 +226,12 @@ export function createWorld() {
 
   return {
     home,
+    select: (wsId, surfaceId) => {
+      selected.ws = wsId;
+      if (surfaceId) selected.surface[wsId] = surfaceId;
+    },
     listWorkspaces: () => ({
-      workspaces: workspaces(),
+      workspaces: workspaces().map(mark),
       groups: [
         {
           id: IDS.groupTidepool,

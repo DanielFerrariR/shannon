@@ -20,7 +20,15 @@ let fake, bridge, base;
 function startFakeCmux() {
   const replies = {
     'system.ping': { pong: true },
-    'mobile.workspace.list': { workspaces: [{ id: 'WS-1', title: 'scratch', surfaces: [] }] },
+    'mobile.workspace.list': {
+      workspaces: [
+        {
+          id: 'WS-1',
+          title: 'scratch',
+          surfaces: [{ surface_id: 'MD-1', kind: 'markdown', title: 'NOTES.md', file_path: path.join(dir, 'notes', 'NOTES.md') }],
+        },
+      ],
+    },
     'notification.list': { notifications: [] },
   };
   fake = net.createServer((sock) => {
@@ -164,6 +172,16 @@ test('serves cmux\'s light and dark themes', async () => {
   assert.equal(result.mac_themes.light.name, 'Day');
   assert.equal(result.mac_themes.light.theme.background, '#FFFFFF');
   assert.equal(result.mac_themes.dark.theme.foreground, '#EEEEEE');
+});
+
+test('serves a markdown tab, with its path from the home folder', async () => {
+  fs.mkdirSync(path.join(dir, 'notes'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'notes', 'NOTES.md'), '# Notes\n');
+  const res = await call('/markdown?surface_id=MD-1');
+  assert.equal(res.status, 200);
+  const { result } = await res.json();
+  assert.equal(result.content, '# Notes\n');
+  assert.equal(result.path, '~/notes/NOTES.md');
 });
 
 test('serves only images from the uploads folder', async () => {

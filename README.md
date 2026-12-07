@@ -1,4 +1,4 @@
-<img src="docs/logo.png" width="96" align="right" alt="Shannon logo: an S drawn as a signal between two nodes">
+<img src="docs/banner.png" alt="Shannon: Claude Code on your phone, through cmux on your Mac. Three phones show a question from Claude with reply chips, a finished task as a chat, and a terminal.">
 
 # Shannon
 
@@ -10,29 +10,13 @@ The name nods to Claude Shannon, the father of information theory, who also desi
 
 > Shannon is an independent, unofficial project. It is not affiliated with or endorsed by Anthropic or manaflow (cmux). "Claude", "Claude Code" and "cmux" are used here only to describe what it works with.
 
-<table>
-<tr>
-<td width="300"><img src="docs/demo.gif" width="300" alt="Sending Claude Code a task from the phone, answering its question with a tap, then viewing the result, a markdown tab, a terminal and a browser tab"></td>
-<td>
+| **Claude Code as a chat** | **Claude asks, you tap** | **Slash commands and @ files** | **Workspaces like cmux** |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/01-chat.png" width="200" alt="A finished Claude Code task shown as a native chat"> | <img src="docs/screenshots/02-question.png" width="200" alt="Claude Code asking which push service to use, with numbered reply chips"> | <img src="docs/screenshots/03-commands.png" width="200" alt="The compose box listing slash commands"> | <img src="docs/screenshots/04-sidebar.png" width="200" alt="The sidebar with a group, agent statuses, branches and ports"> |
+| **Terminals, re-wrapped** | **Markdown tabs** | **Your cmux theme, light or dark** | **Pairing with your Mac** |
+| <img src="docs/screenshots/05-terminal.png" width="200" alt="A terminal tab after git status, lint, build and test runs"> | <img src="docs/screenshots/06-markdown.png" width="200" alt="A plan in a markdown tab, rendered for the phone"> | <img src="docs/screenshots/07-light.png" width="200" alt="Claude Code working, in the light Catppuccin Latte theme"> | <img src="docs/screenshots/08-pairing.png" width="200" alt="The setup screen: Tailscale, the bridge on the Mac, then pairing"> |
 
-**In this demo**, from the phone:
-
-1. Send Claude Code a task from the compose box.
-2. Claude asks a question; answer it with a tap on a reply chip.
-3. Follow Claude while it works on the Mac.
-4. Read the result, laid out for the phone.
-5. Swipe through the workspace's other tabs: a markdown file, a terminal and a browser.
-6. Get a notification when Claude finishes or needs you.
-
-</td>
-</tr>
-</table>
-
-| Claude asks, you tap | The result, laid out for the phone | Terminals, re-wrapped |
-|:---:|:---:|:---:|
-| <img src="docs/screenshots/question.png" width="250" alt="Claude Code asking a question, with reply chips"> | <img src="docs/screenshots/chat.png" width="250" alt="Claude Code's answer as a native chat"> | <img src="docs/screenshots/terminal.png" width="250" alt="A terminal tab running npm test"> |
-| **Markdown tabs** | **Browser tabs** | **Notifications** |
-| <img src="docs/screenshots/readme.png" width="250" alt="A markdown tab rendered natively"> | <img src="docs/screenshots/browser.png" width="250" alt="A phone-sized copy of a browser tab"> | <img src="docs/screenshots/notification.png" width="250" alt="A Claude finished notification on Android"> |
+Screens from a mock Mac with an invented project (see `mock/`), not real sessions.
 
 ## What it does
 
