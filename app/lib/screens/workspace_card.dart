@@ -110,8 +110,7 @@ class WorkspaceCard extends StatelessWidget {
                         // Like cmux: the latest notification first, then one
                         // line per status entry, then the
                         // branch, then the folder.
-                        if (unread > 0 && ws.latestNotification != null)
-                          _line(t, ws.latestNotification!, onFill ?? t.fg),
+                        ?_lastMessage(t, unread, onFill, mutedColor),
                         if (ws.statusEntries.isNotEmpty)
                           for (final e in ws.statusEntries)
                             _status(
@@ -257,17 +256,40 @@ class WorkspaceCard extends StatelessWidget {
     return m != null ? '#${m.group(1)}' : '';
   }
 
+  /// Like cmux: the latest message, unread in full color, and once read
+  /// kept as a softer preview, over a few lines.
+  Widget? _lastMessage(
+    ThemeController t,
+    int unread,
+    Color? onFill,
+    Color muted,
+  ) {
+    final note = ws.latestNotification;
+    if (unread > 0 && note != null) {
+      return _line(t, note, onFill ?? t.fg, maxLines: 5);
+    }
+    final preview = ws.preview;
+    if (preview == null) return null;
+    return _line(
+      t,
+      preview,
+      onFill ?? Color.lerp(muted, t.fg, 0.4)!,
+      maxLines: 5,
+    );
+  }
+
   Widget _line(
     ThemeController t,
     String text,
     Color color, {
     bool italic = false,
     bool mono = false,
+    int maxLines = 1,
   }) => Padding(
     padding: const EdgeInsets.only(top: 3),
     child: Text(
       text.replaceAll('\n', ' '),
-      maxLines: 1,
+      maxLines: maxLines,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
         fontSize: 12,
