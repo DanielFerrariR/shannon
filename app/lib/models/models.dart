@@ -374,6 +374,7 @@ class SidebarAppearance {
     this.flash,
     this.accent,
     this.system,
+    this.folder,
   });
   final Color? selection;
   final Color? badge;
@@ -386,6 +387,10 @@ class SidebarAppearance {
   /// older than it.
   final Color? system;
 
+  /// The macOS folder icon color: sky blue with Multicolor, else the accent.
+  /// Null from a bridge older than it.
+  final Color? folder;
+
   static SidebarAppearance fromJson(Object? j) {
     if (j is! Map) return const SidebarAppearance();
     return SidebarAppearance(
@@ -394,6 +399,7 @@ class SidebarAppearance {
       flash: parseHexColor(j['flash']),
       accent: parseHexColor(j['accent']),
       system: parseHexColor(j['system']),
+      folder: parseHexColor(j['folder']),
     );
   }
 
@@ -403,6 +409,7 @@ class SidebarAppearance {
     'flash': _hex(flash),
     'accent': _hex(accent),
     'system': _hex(system),
+    'folder': _hex(folder),
   };
 
   static String? _hex(Color? c) => c == null

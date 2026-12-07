@@ -91,12 +91,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 margin: const EdgeInsets.only(right: 8),
                 color: ws!.customColor,
               ),
-            // Like cmux's title bar: the workspace's folder, in the Mac's
-            // accent color.
+            // Like cmux's title bar: the workspace's folder, colored as
+            // macOS colors folders.
             if (ws != null)
               Padding(
                 padding: const EdgeInsets.only(right: 8),
-                child: Icon(Icons.folder, size: 18, color: t.macAccent),
+                child: Icon(Icons.folder, size: 18, color: t.folder),
               ),
             Expanded(
               child: Text(

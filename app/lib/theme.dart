@@ -226,6 +226,10 @@ class ThemeController extends ChangeNotifier with WidgetsBindingObserver {
   /// Unset (or an older bridge), it is macOS blue.
   Color get macAccent => _appearance.system ?? systemBlue;
 
+  /// The workspace folder icon, as macOS draws folders: sky blue with
+  /// Multicolor. An older bridge doesn't say; then the accent.
+  Color get folder => _appearance.folder ?? macAccent;
+
   /// The selected workspace fill: cmux's Selection Highlight, exactly.
   Color get highlight => _appearance.selection ?? cmuxAccent;
   Color get onHighlight => _onColor(highlight);

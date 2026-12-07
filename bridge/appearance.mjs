@@ -92,12 +92,21 @@ function readMacAccent() {
   return MAC_ACCENTS[readDefault('AppleAccentColor', null) ?? 4] ?? MAC_ACCENTS[4];
 }
 
+// The folder icon in cmux's title bar. With Multicolor (no AppleAccentColor)
+// macOS draws folders in their own sky blue, not the blue accent; with a
+// chosen accent, folders take that color.
+const MULTICOLOR_FOLDER = '#7CC2EC';
+function readFolderColor() {
+  return readDefault('AppleAccentColor', null) == null ? MULTICOLOR_FOLDER : readMacAccent();
+}
+
 export function readAppearance() {
   if (Date.now() - appearanceCache.at < 5000) return appearanceCache.value;
   const value = {};
   for (const [name, key] of Object.entries(APPEARANCE_KEYS)) value[name] = asHex(readDefault(key));
   value.accent = readAccent();
   value.system = readMacAccent();
+  value.folder = readFolderColor();
   appearanceCache = { at: Date.now(), value };
   return value;
 }
