@@ -64,6 +64,9 @@ class _InputBarState extends State<InputBar> with WidgetsBindingObserver {
 
   int _nextAttachment = 1;
 
+  /// Attachments of a cleared draft, kept until its Undo is gone.
+  final _parked = <Attachment>[];
+
   @override
   void initState() {
     super.initState();
@@ -73,6 +76,9 @@ class _InputBarState extends State<InputBar> with WidgetsBindingObserver {
   }
 
   bool _keyboardOpen = false;
+
+  /// The whole bar: a tap on its keys or chips is not a tap outside the field.
+  final _tapGroup = Object();
 
   /// Closing the keyboard (Back, or its own button) leaves the field focused
   /// on a phone; with nothing typed, close the compose box too. Only a
@@ -206,6 +212,48 @@ class _InputBarState extends State<InputBar> with WidgetsBindingObserver {
     }
   }
 
+  /// Empties the draft, with an Undo. Its attachments' uploads are deleted
+  /// only once the Undo is gone.
+  void _clearDraft() {
+    HapticFeedback.selectionClick();
+    final text = _ctl.text;
+    final parked = _ctl.attachments.where((a) => !a.sent).toList();
+    _parked.addAll(parked);
+    _ctl.attachments.removeWhere(parked.contains);
+    _ctl.clear();
+    final client = _app.client;
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    final bar = messenger.showSnackBar(
+      SnackBar(
+        content: const Text('Draft cleared'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () {
+            if (!mounted) return;
+            _parked.removeWhere(parked.contains);
+            _ctl.attachments.addAll(parked);
+            _ctl.value = TextEditingValue(
+              text: text,
+              selection: TextSelection.collapsed(offset: text.length),
+            );
+            _focusField();
+          },
+        ),
+      ),
+    );
+    unawaited(
+      bar.closed.then((reason) {
+        if (reason == SnackBarClosedReason.action) return;
+        _parked.removeWhere(parked.contains);
+        for (final a in parked) {
+          if (a.path != null) {
+            unawaited(client.deleteUpload(a.path!).catchError((_) {}));
+          }
+        }
+      }),
+    );
+  }
+
   /// The `+` menu: Claude Code's commands, or a photo or file to send.
   Future<void> _openPlusMenu() async {
     final choice = await showModalBottomSheet<String>(
@@ -321,7 +369,7 @@ class _InputBarState extends State<InputBar> with WidgetsBindingObserver {
       a.path = r['path'] as String;
       a.status = AttachmentStatus.ready;
       // Deleted while it was uploading: don't keep it on the Mac.
-      if (!_ctl.attachments.contains(a)) {
+      if (!_ctl.attachments.contains(a) && !_parked.contains(a)) {
         unawaited(_app.client.deleteUpload(a.path!).catchError((_) {}));
       }
     } catch (e) {
@@ -539,50 +587,53 @@ class _InputBarState extends State<InputBar> with WidgetsBindingObserver {
     final theme = CmuxTheme.of(context);
     // Offline, nothing can be sent: keys and Send are off, typing still works.
     final online = AppStateScope.of(context).connected;
-    return Material(
-      color: theme.surface,
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (online && _trigger != null)
-              PickerPanel(
-                kind: _trigger!.kind,
-                commands: rankCommands(
-                  _commands ?? fallbackCommands,
-                  _trigger!.query,
+    return TapRegion(
+      groupId: _tapGroup,
+      child: Material(
+        color: theme.surface,
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (online && _trigger != null)
+                PickerPanel(
+                  kind: _trigger!.kind,
+                  commands: rankCommands(
+                    _commands ?? fallbackCommands,
+                    _trigger!.query,
+                  ),
+                  files: rankFiles(_files ?? const [], _trigger!.query),
+                  loading: _loading.contains(_trigger!.kind),
+                  error: _listError[_trigger!.kind],
+                  onCommand: _pickCommand,
+                  onFile: _pickFile,
+                )
+              else if (online && widget.asking)
+                QuickReplies(
+                  options: widget.menuOptions,
+                  onText: (t) => unawaited(_sendRaw(t)),
+                  onKey: (k) => unawaited(_sendKey(k)),
                 ),
-                files: rankFiles(_files ?? const [], _trigger!.query),
-                loading: _loading.contains(_trigger!.kind),
-                error: _listError[_trigger!.kind],
-                onCommand: _pickCommand,
-                onFile: _pickFile,
-              )
-            else if (online && widget.asking)
-              QuickReplies(
-                options: widget.menuOptions,
-                onText: (t) => unawaited(_sendRaw(t)),
-                onKey: (k) => unawaited(_sendKey(k)),
-              ),
-            IgnorePointer(
-              ignoring: !online,
-              child: Opacity(
-                opacity: online ? 1 : 0.4,
-                child: ExtraKeysBar(
-                  ctrl: _ctrl,
-                  ctrlLock: _ctrlLock,
-                  alt: _alt,
-                  altLock: _altLock,
-                  onKey: (k) => unawaited(_onExtraKey(k)),
+              IgnorePointer(
+                ignoring: !online,
+                child: Opacity(
+                  opacity: online ? 1 : 0.4,
+                  child: ExtraKeysBar(
+                    ctrl: _ctrl,
+                    ctrlLock: _ctrlLock,
+                    alt: _alt,
+                    altLock: _altLock,
+                    onKey: (k) => unawaited(_onExtraKey(k)),
+                  ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 2, 8, 8),
-              child: _composer(theme, online),
-            ),
-          ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 2, 8, 8),
+                child: _composer(theme, online),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -601,6 +652,18 @@ class _InputBarState extends State<InputBar> with WidgetsBindingObserver {
       focused: _focus.hasFocus,
       hint: hint,
       onExpand: _focusField,
+      // Its place is kept while there is text, so Send doesn't move when
+      // the field gains or loses focus. Not focusable: pressing it mustn't
+      // take the focus from the field.
+      clear: _ctl.text.isEmpty
+          ? null
+          : _focus.hasFocus
+          ? Focus(
+              canRequestFocus: false,
+              descendantsAreFocusable: false,
+              child: _roundIcon(theme, Icons.close, 'Clear', _clearDraft),
+            )
+          : const SizedBox.square(dimension: _buttonSize),
       leading: _roundIcon(
         theme,
         Icons.add,
@@ -628,6 +691,11 @@ class _InputBarState extends State<InputBar> with WidgetsBindingObserver {
       field: TextField(
         controller: _ctl,
         focusNode: _focus,
+        groupId: _tapGroup,
+        // Like Liquify: a tap elsewhere, with nothing typed, closes the box.
+        onTapOutside: (_) {
+          if (_ctl.text.isEmpty) _focus.unfocus();
+        },
         onChanged: _onChanged,
         inputFormatters: [
           TokenGuard(() => _ctl.attachments.map((a) => a.token)),

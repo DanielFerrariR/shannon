@@ -16,6 +16,7 @@ class ComposerCard extends StatelessWidget {
     required this.onExpand,
     required this.leading,
     required this.trailing,
+    this.clear,
   });
 
   final bool expanded;
@@ -25,6 +26,10 @@ class ComposerCard extends StatelessWidget {
   final VoidCallback? onExpand;
   final Widget leading;
   final Widget trailing;
+
+  /// Shown before [trailing] when expanded: the button that empties the
+  /// draft.
+  final Widget? clear;
 
   /// Space between the card's edge and its buttons; the border is drawn
   /// inside it.
@@ -92,7 +97,14 @@ class ComposerCard extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       field,
-      Row(children: [leading, const Spacer(), trailing]),
+      Row(
+        children: [
+          leading,
+          const Spacer(),
+          if (clear != null) ...[clear!, const SizedBox(width: 4)],
+          trailing,
+        ],
+      ),
     ],
   );
 }
