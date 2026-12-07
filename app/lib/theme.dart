@@ -249,6 +249,15 @@ class ThemeController extends ChangeNotifier with WidgetsBindingObserver {
   Color get surfaceHigh => Color.lerp(bg, _ink, isDark ? 0.11 : 0.08)!;
   Color get divider => Color.lerp(bg, _ink, isDark ? 0.14 : 0.12)!;
 
+  /// The message box: like Liquify's glass input, a step lighter than the
+  /// [surface] panel it sits on, never darker (that reads as a hole). Light
+  /// themes use [bg], already lighter than the panel.
+  Color get inputFill => isDark ? Color.lerp(bg, _ink, 0.09)! : bg;
+  Color get inputBorder => Color.lerp(bg, _ink, isDark ? 0.24 : 0.14)!;
+
+  /// Buttons inside the message box: a step stronger than [inputFill].
+  Color get inputChip => Color.lerp(inputFill, _ink, isDark ? 0.10 : 0.08)!;
+
   /// Claude Code's own color for inline code and links. It's fixed by Claude
   /// Code, not taken from the terminal palette.
   Color get claudeCode =>

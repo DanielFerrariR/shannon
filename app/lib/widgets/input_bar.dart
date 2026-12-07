@@ -703,7 +703,7 @@ class _InputBarState extends State<InputBar> with WidgetsBindingObserver {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: filled ? theme.accent : theme.surfaceHigh,
+        color: filled ? theme.accent : theme.inputChip,
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),

@@ -33,7 +33,7 @@ class ComposerCard extends StatelessWidget {
 
   /// Space between the card's edge and its buttons; the border is drawn
   /// inside it.
-  static const pad = 6.0;
+  static const pad = 8.0;
 
   @override
   Widget build(BuildContext context) {
@@ -44,11 +44,11 @@ class ComposerCard extends StatelessWidget {
       alignment: Alignment.bottomCenter,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: theme.bg,
+          color: theme.inputFill,
           // Around the 40dp buttons, so the corner follows their curve.
           borderRadius: BorderRadius.circular(20 + pad),
           border: Border.all(
-            color: focused ? theme.accent : theme.divider,
+            color: focused ? theme.accent : theme.inputBorder,
             width: focused ? 1.5 : 1,
           ),
         ),

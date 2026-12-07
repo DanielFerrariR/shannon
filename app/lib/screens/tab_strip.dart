@@ -57,7 +57,6 @@ class NewTabButtons extends StatelessWidget {
           tooltip: 'New terminal tab',
           onPressed: () => _newTerminal(context, workspace),
         ),
-        const SizedBox(width: 4),
         IconButton(
           icon: const Icon(Icons.public),
           tooltip: 'New browser tab',
@@ -115,12 +114,19 @@ class _TabStripState extends State<TabStrip> {
         }
       });
     }
-    // The hairline under the bar runs behind the tabs, so the selected tab,
-    // filled with the content's background, opens onto it as on the Mac.
+    // The hairlines above and under the bar run behind the tabs, so the
+    // selected tab, filled with the content's background, opens onto the
+    // content as on the Mac, and its accent strip covers the top one.
     return SizedBox(
       height: 40,
       child: Stack(
         children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            child: Container(height: 1, color: t.divider),
+          ),
           Positioned(
             left: 0,
             right: 0,
