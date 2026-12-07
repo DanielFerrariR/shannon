@@ -167,9 +167,9 @@ class _TabStripState extends State<TabStrip> {
       key: key,
       type: MaterialType.transparency,
       child: InkWell(
-        // The selected tab opens its menu (the Mac's right-click menu).
-        onTap: () =>
-            selected ? showTabActions(context, ws, s) : app.selectSurface(s.id),
+        // Like cmux, tapping the selected tab does nothing; a long press
+        // opens its menu (the Mac's right-click menu).
+        onTap: selected ? null : () => app.selectSurface(s.id),
         onLongPress: () => showTabActions(context, ws, s),
         child: Ink(
           padding: EdgeInsets.only(left: 12, right: selected ? 2 : 12),

@@ -15,10 +15,10 @@ dot was left.
 
 ## Decision
 
-- **Same menus, same order, same groups.** A long press (or a tap on the
-  selected tab) opens a bottom sheet with the Mac's items, split by dividers
-  where the Mac splits them. Items that can't apply right now are dimmed,
-  not hidden, as on the Mac. Submenus (Move tab, Move to group, Workspace
+- **Same menus, same order, same groups.** A long press opens a bottom
+  sheet with the Mac's items, split by dividers where the Mac splits them.
+  Tapping the selected tab does nothing, as on the Mac. Items that can't
+  apply right now are dimmed, not hidden, as on the Mac. Submenus (Move tab, Move to group, Workspace
   color, Notifications) open a second sheet.
 - **Through cmux's own menu actions.** `tab.action` and `workspace.action`
   do what the Mac's menus do; `surface.move` moves a tab to another
