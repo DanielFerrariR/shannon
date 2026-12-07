@@ -558,6 +558,9 @@ MarkdownStyleSheet chatMarkdownSheet(
   return MarkdownStyleSheet(
     p: body,
     listBullet: body.copyWith(color: t.muted),
+    // Task-list boxes; unset, the package colors them the old theme's
+    // primaryColor, which is the background in a dark theme.
+    checkbox: body.copyWith(color: t.muted),
     strong: const TextStyle(fontWeight: FontWeight.bold),
     em: const TextStyle(fontStyle: FontStyle.italic),
     h1: bold.copyWith(fontSize: fontSize + 3),

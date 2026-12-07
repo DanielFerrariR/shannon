@@ -146,6 +146,8 @@ class _MarkdownTabState extends State<MarkdownTab> with _ActivePolling {
         border: Border(top: BorderSide(color: t.divider)),
       ),
       listBullet: TextStyle(color: t.muted),
+      // Task-list boxes; unset, they'd be the background color (see chat).
+      checkbox: TextStyle(color: t.muted, fontSize: base.bodyMedium?.fontSize),
     );
     return Column(
       children: [
