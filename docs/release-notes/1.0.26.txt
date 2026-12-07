@@ -1,0 +1,6 @@
+<en-US>
+• A new compose box: one row with + and Send inside it. Tap it to type; it opens to the full width and grows to 10 lines.
+• + holds Claude Code's commands, photos and files. The hint tells you to type / for a command or @ for a file.
+• When Claude asks a question, there's a reply button for every option, not just 1 to 3.
+• The title bar shows the workspace's folder in your Mac's accent color.
+</en-US>
