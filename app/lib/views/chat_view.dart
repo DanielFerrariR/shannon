@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app_state.dart';
 import '../models/models.dart';
 import '../theme.dart';
+import '../widgets/line_selection.dart';
 
 /// A Claude Code conversation rendered natively for the phone's width, from
 /// the session transcript, so the Mac terminal keeps its own size.
@@ -231,7 +232,9 @@ class _ChatViewState extends State<ChatView> {
       registry: _built,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 5),
-        child: _message(context, t, sheet, messages[index]),
+        child: LineSelection(
+          child: _message(context, t, sheet, messages[index]),
+        ),
       ),
     );
     // New messages and a changing layout move what's at the top too.
@@ -300,35 +303,39 @@ class _ChatViewState extends State<ChatView> {
                 top: 0,
                 left: 0,
                 right: 0,
-                child: _promptBar(t, prompt),
+                child: SelectionContainer.disabled(
+                  child: _promptBar(t, prompt),
+                ),
               ),
             if (!_following)
               Positioned(
                 right: 12,
                 bottom: 12,
-                child: Material(
-                  color: t.surfaceHigh,
-                  shape: StadiumBorder(side: BorderSide(color: t.divider)),
-                  child: InkWell(
-                    customBorder: const StadiumBorder(),
-                    onTap: _jumpToBottom,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.arrow_downward, size: 16, color: t.fg),
-                          if (newer > 0) ...[
-                            const SizedBox(width: 6),
-                            Text(
-                              newer == 1 ? '1 new' : '$newer new',
-                              style: TextStyle(color: t.fg, fontSize: 12),
-                            ),
+                child: SelectionContainer.disabled(
+                  child: Material(
+                    color: t.surfaceHigh,
+                    shape: StadiumBorder(side: BorderSide(color: t.divider)),
+                    child: InkWell(
+                      customBorder: const StadiumBorder(),
+                      onTap: _jumpToBottom,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.arrow_downward, size: 16, color: t.fg),
+                            if (newer > 0) ...[
+                              const SizedBox(width: 6),
+                              Text(
+                                newer == 1 ? '1 new' : '$newer new',
+                                style: TextStyle(color: t.fg, fontSize: 12),
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
                   ),
@@ -367,7 +374,7 @@ class _ChatViewState extends State<ChatView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SelectableText.rich(
+              Text.rich(
                 TextSpan(
                   children: [
                     TextSpan(
@@ -397,7 +404,6 @@ class _ChatViewState extends State<ChatView> {
       case 'assistant':
         return MarkdownBody(
           data: stackTables(m.text),
-          selectable: true,
           styleSheet: sheet,
           onTapLink: (text, href, title) {
             if (href != null &&

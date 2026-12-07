@@ -429,38 +429,45 @@ class _TerminalTabState extends State<TerminalTab>
     bool waitForChat,
   ) => Container(
     color: bg,
-    child: LayoutBuilder(
-      builder: (context, constraints) {
-        final size = Size(constraints.maxWidth - 8, constraints.maxHeight - 4);
-        _viewSize = size;
-        if (showChat) return _buildChat(theme, size);
-        if (waitForChat) {
-          return Center(
-            child: SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: theme.muted,
-              ),
-            ),
-          );
-        }
-        return GestureDetector(
-          // Pinch to change the font size; rows re-wrap to the new
-          // column count (or, fitted, the Mac terminal is sized to it).
-          onScaleStart: (_) => _baseFontSize = _fontSize,
-          onScaleUpdate: (d) {
-            final f = (_baseFontSize * d.scale).clamp(7.0, 22.0);
-            if ((f - _fontSize).abs() > 0.4) {
-              setState(() => _fontSize = (f * 2).round() / 2);
-            }
-          },
-          child: _buildGrid(theme, size),
-        );
-      },
-    ),
+    // Long-press to select, then drag across rows or messages.
+    child: SelectionArea(child: _sized(theme, showChat, waitForChat)),
   );
+
+  Widget _sized(ThemeController theme, bool showChat, bool waitForChat) =>
+      LayoutBuilder(
+        builder: (context, constraints) {
+          final size = Size(
+            constraints.maxWidth - 8,
+            constraints.maxHeight - 4,
+          );
+          _viewSize = size;
+          if (showChat) return _buildChat(theme, size);
+          if (waitForChat) {
+            return Center(
+              child: SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: theme.muted,
+                ),
+              ),
+            );
+          }
+          return GestureDetector(
+            // Pinch to change the font size; rows re-wrap to the new
+            // column count (or, fitted, the Mac terminal is sized to it).
+            onScaleStart: (_) => _baseFontSize = _fontSize,
+            onScaleUpdate: (d) {
+              final f = (_baseFontSize * d.scale).clamp(7.0, 22.0);
+              if ((f - _fontSize).abs() > 0.4) {
+                setState(() => _fontSize = (f * 2).round() / 2);
+              }
+            },
+            child: _buildGrid(theme, size),
+          );
+        },
+      );
 
   Widget _ring(ThemeController theme, AppState app) {
     final unread = (app.state?.unreadForSurface(widget.surface.id) ?? 0) > 0;
@@ -495,7 +502,8 @@ class _TerminalTabState extends State<TerminalTab>
     final grid = _shown;
     return Column(
       children: [
-        if (_agents.isNotEmpty || _viewing != null) _agentBar(theme),
+        if (_agents.isNotEmpty || _viewing != null)
+          SelectionContainer.disabled(child: _agentBar(theme)),
         Expanded(
           child: ChatView(
             key: ValueKey(_viewing?.id ?? ''),

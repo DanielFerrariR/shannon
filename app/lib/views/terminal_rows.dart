@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/models.dart';
 import '../theme.dart';
+import '../widgets/line_selection.dart';
 
 /// Width and height of one terminal cell at `fontSize` in the bundled mono font.
 final Map<double, Size> _cellCache = {};
@@ -60,9 +61,34 @@ class TerminalRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cols = runs.isEmpty ? 0 : runs.last.column + runs.last.cells;
-    return CustomPaint(
-      size: Size(cols * cell.width, cell.height),
-      painter: _RowPainter(runs, cell),
+    final fontSize = runs.firstOrNull?.style.fontSize;
+    // The row is painted; for selection, the same text lies on top of it,
+    // invisible, in the same font and cell grid.
+    return LineSelection(
+      child: Stack(
+        children: [
+          CustomPaint(
+            size: Size(cols * cell.width, cell.height),
+            painter: _RowPainter(runs, cell),
+          ),
+          Positioned.fill(
+            child: Text(
+              plainText.trimRight(),
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.clip,
+              textScaler: TextScaler.noScaling,
+              style: TextStyle(
+                fontFamily: kMonoFont,
+                fontFamilyFallback: kMonoFallback,
+                fontSize: fontSize,
+                height: 1.2,
+                color: const Color(0x00000000),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
