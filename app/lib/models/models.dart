@@ -388,7 +388,7 @@ class SidebarAppearance {
   final Color? system;
 
   /// The macOS folder icon color: sky blue with Multicolor, else the accent.
-  /// Null from a bridge older than it.
+  /// Null from a bridge older than it; then the icon is left uncolored.
   final Color? folder;
 
   static SidebarAppearance fromJson(Object? j) {
