@@ -10,16 +10,15 @@ import '../app_state.dart';
 import '../theme.dart';
 import 'command_palette.dart';
 import 'composer.dart';
+import 'composer_card.dart';
 import 'extra_keys.dart';
 
 const _listFresh = Duration(seconds: 30);
 
 /// The round buttons, the clip and a one-line field share this height.
-const _buttonSize = 42.0;
+const _buttonSize = 40.0;
 const _fieldFont = 14.0;
 const _fieldLine = 1.4;
-// The outlined field adds about 1 of its own around the line and padding.
-const _fieldPadY = (_buttonSize - 1 - _fieldFont * _fieldLine) / 2;
 
 class InputBar extends StatefulWidget {
   const InputBar({
@@ -43,13 +42,17 @@ class InputBar extends StatefulWidget {
   State<InputBar> createState() => _InputBarState();
 }
 
-class _InputBarState extends State<InputBar> {
+class _InputBarState extends State<InputBar> with WidgetsBindingObserver {
   final _ctl = ComposerController();
   final _focus = FocusNode();
 
   bool _ctrl = false, _ctrlLock = false;
   bool _alt = false, _altLock = false;
   bool _sending = false;
+
+  /// The compose box is open: the field on top, the buttons below. Closed,
+  /// it is one row with a stand-in for the field.
+  bool _expanded = false;
 
   // "/" and "@" pickers
   ({PickerKind kind, int start, String query})? _trigger;
@@ -65,12 +68,48 @@ class _InputBarState extends State<InputBar> {
   void initState() {
     super.initState();
     _ctl.addListener(_onControllerChanged);
+    _focus.addListener(_onFocusChanged);
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  bool _keyboardOpen = false;
+
+  /// Closing the keyboard (Back, or its own button) leaves the field focused
+  /// on a phone; with nothing typed, close the compose box too. Only a
+  /// keyboard seen open counts, so a floating one, which takes no space,
+  /// doesn't close the box as soon as it opens.
+  @override
+  void didChangeMetrics() {
+    final open = View.of(context).viewInsets.bottom > 0;
+    if (_keyboardOpen && !open && _ctl.text.isEmpty) _focus.unfocus();
+    _keyboardOpen = open;
+  }
+
+  void _onFocusChanged() {
+    if (!mounted) return;
+    setState(() {
+      if (_focus.hasFocus) {
+        _expanded = true;
+      } else if (_ctl.text.isEmpty) {
+        _expanded = false;
+      }
+    });
+  }
+
+  /// Opens the compose box and focuses the field once it is built.
+  void _focusField() {
+    if (!_expanded) setState(() => _expanded = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
   }
 
   @override
   void dispose() {
     _ctl.removeListener(_onControllerChanged);
     _ctl.dispose();
+    WidgetsBinding.instance.removeObserver(this);
+    _focus.removeListener(_onFocusChanged);
     _focus.dispose();
     super.dispose();
   }
@@ -138,7 +177,7 @@ class _InputBarState extends State<InputBar> {
       text: next,
       selection: TextSelection.collapsed(offset: tr.start + insert.length),
     );
-    _focus.requestFocus();
+    _focusField();
   }
 
   void _pickCommand(SlashCommand c) {
@@ -250,9 +289,7 @@ class _InputBarState extends State<InputBar> {
       // backspace wouldn't work: reconnect it to the field.
       if (picked.isNotEmpty && mounted) {
         _focus.unfocus();
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _focus.requestFocus();
-        });
+        _focusField();
       }
     } catch (e) {
       _snack('Couldn\'t attach: $e');
@@ -493,7 +530,7 @@ class _InputBarState extends State<InputBar> {
           ? '${picked.text} '
           : picked.text;
       _ctl.selection = TextSelection.collapsed(offset: _ctl.text.length);
-      _focus.requestFocus();
+      _focusField();
     }
   }
 
@@ -543,81 +580,82 @@ class _InputBarState extends State<InputBar> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 2, 8, 8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  _roundIcon(
-                    theme,
-                    Icons.add,
-                    'Commands, photos and files',
-                    _openPlusMenu,
-                    enabled: online,
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: TextField(
-                      controller: _ctl,
-                      focusNode: _focus,
-                      onChanged: _onChanged,
-                      inputFormatters: [
-                        TokenGuard(() => _ctl.attachments.map((a) => a.token)),
-                      ],
-                      minLines: 1,
-                      maxLines: 5,
-                      // A fixed line height, whatever font draws it, so
-                      // the padding can make one line button-tall.
-                      strutStyle: const StrutStyle(
-                        fontSize: _fieldFont,
-                        height: _fieldLine,
-                        forceStrutHeight: true,
-                      ),
-                      keyboardType: TextInputType.multiline,
-                      textInputAction: TextInputAction.newline,
-                      style: TextStyle(
-                        fontFamily: kMonoFont,
-                        fontFamilyFallback: kMonoFallback,
-                        fontSize: _fieldFont,
-                        color: theme.fg,
-                      ),
-                      cursorColor: theme.accent,
-                      decoration: InputDecoration(
-                        hintText: !online
-                            ? 'Not connected'
-                            : _ctrl
-                            ? 'Ctrl + key…'
-                            : _alt
-                            ? 'Alt + key…'
-                            : 'Message, / command, @ file',
-                        // One line is as tall as the round buttons.
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: _fieldPadY,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  GestureDetector(
-                    onLongPress: !online || _sending
-                        ? null
-                        : () {
-                            HapticFeedback.mediumImpact();
-                            _submit(enter: false);
-                          },
-                    child: _roundIcon(
-                      theme,
-                      Icons.send,
-                      'Send + Enter (long-press: no Enter)',
-                      _submit,
-                      filled: true,
-                      busy: _sending,
-                      enabled: online,
-                    ),
-                  ),
-                ],
-              ),
+              child: _composer(theme, online),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _composer(ThemeController theme, bool online) {
+    final hint = !online
+        ? 'Not connected'
+        : _ctrl
+        ? 'Ctrl + key…'
+        : _alt
+        ? 'Alt + key…'
+        : 'Message, / command, @ file';
+    return ComposerCard(
+      expanded: _expanded || _ctl.text.isNotEmpty || _focus.hasFocus,
+      focused: _focus.hasFocus,
+      hint: hint,
+      onExpand: _focusField,
+      leading: _roundIcon(
+        theme,
+        Icons.add,
+        'Commands, photos and files',
+        _openPlusMenu,
+        enabled: online,
+      ),
+      trailing: GestureDetector(
+        onLongPress: !online || _sending
+            ? null
+            : () {
+                HapticFeedback.mediumImpact();
+                _submit(enter: false);
+              },
+        child: _roundIcon(
+          theme,
+          Icons.send,
+          'Send + Enter (long-press: no Enter)',
+          _submit,
+          filled: true,
+          busy: _sending,
+          enabled: online,
+        ),
+      ),
+      field: TextField(
+        controller: _ctl,
+        focusNode: _focus,
+        onChanged: _onChanged,
+        inputFormatters: [
+          TokenGuard(() => _ctl.attachments.map((a) => a.token)),
+        ],
+        minLines: 1,
+        // Grows to 10 lines, like the Claude app, then scrolls.
+        maxLines: 10,
+        strutStyle: const StrutStyle(
+          fontSize: _fieldFont,
+          height: _fieldLine,
+          forceStrutHeight: true,
+        ),
+        keyboardType: TextInputType.multiline,
+        textInputAction: TextInputAction.newline,
+        style: TextStyle(
+          fontFamily: kMonoFont,
+          fontFamilyFallback: kMonoFallback,
+          fontSize: _fieldFont,
+          color: theme.fg,
+        ),
+        cursorColor: theme.accent,
+        decoration: InputDecoration(
+          hintText: hint,
+          filled: false,
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          contentPadding: const EdgeInsets.fromLTRB(10, 10, 10, 6),
         ),
       ),
     );
