@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -46,7 +47,19 @@ class BridgeConnection {
       _kPort = 'bridge_port',
       _kToken = 'bridge_token';
 
+  /// The mock Mac, for `pnpm dev` (ADR-0012): set at build time with
+  /// `--dart-define-from-file=env.dev.json`. Null in prod and release builds,
+  /// which pair with the user's own Mac.
+  static BridgeConnection? get dev {
+    const host = String.fromEnvironment('SHANNON_DEV_HOST');
+    const port = int.fromEnvironment('SHANNON_DEV_PORT', defaultValue: 7799);
+    const token = String.fromEnvironment('SHANNON_DEV_TOKEN');
+    if (host.isEmpty || token.isEmpty) return null;
+    return const BridgeConnection(host: host, port: port, token: token);
+  }
+
   static Future<BridgeConnection?> load() async {
+    if (dev != null) return dev;
     final host = await _storage.read(key: _kHost);
     final port = int.tryParse(await _storage.read(key: _kPort) ?? '');
     final token = await _storage.read(key: _kToken);
@@ -61,6 +74,7 @@ class BridgeConnection {
     await _storage.write(key: _kPort, value: '$port');
     await _storage.write(key: _kToken, value: token);
     // The notification service runs in its own isolate; hand it the connection.
+    if (kIsWeb) return;
     await FlutterForegroundTask.saveData(
       key: 'bridge',
       value: '$host|$port|$token',
@@ -69,6 +83,7 @@ class BridgeConnection {
 
   static Future<void> clear() async {
     await _storage.deleteAll();
+    if (kIsWeb) return;
     await FlutterForegroundTask.removeData(key: 'bridge');
     // Pairing again starts afresh: what's unread then is old news.
     await FlutterForegroundTask.removeData(key: 'seen_notifications');

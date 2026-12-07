@@ -5,6 +5,14 @@
   "type": "module",
   "packageManager": "pnpm@10.33.0",
   "scripts": {
-    "check": "bash scripts/check.sh"
+    "check": "bash scripts/check.sh",
+    "mock": "node mock/serve.mjs",
+    "mock:web": "node mock/serve.mjs --web",
+    "dev": "adb reverse tcp:7801 tcp:7801 || true; cd app && flutter run --dart-define-from-file=env.dev.json",
+    "web:build": "cd app && flutter build web --dart-define-from-file=env.dev.web.json",
+    "dev:web": "pnpm web:build && node mock/serve.mjs --web"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
   }
 }

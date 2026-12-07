@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -281,7 +282,9 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     final visible = _foreground ? selectedSurfaceId : null;
     if (visible == _toldService) return;
     _toldService = visible;
-    FlutterForegroundTask.sendDataToTask({'visible_surface': visible});
+    if (!kIsWeb) {
+      FlutterForegroundTask.sendDataToTask({'visible_surface': visible});
+    }
   }
 
   @override

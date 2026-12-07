@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:ui' show Color;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
@@ -29,6 +31,8 @@ class NotifyService {
   static Future<void> initUi({
     required void Function(Map<String, dynamic> target) onOpen,
   }) async {
+    // The web build (dev and store screenshots) has no notifications.
+    if (kIsWeb) return;
     FlutterForegroundTask.initCommunicationPort();
     await _initPlugin(onTap: onOpen);
     final launch = await plugin.getNotificationAppLaunchDetails();
@@ -101,6 +105,7 @@ class NotifyService {
   }
 
   static Future<bool> requestPermissions() async {
+    if (kIsWeb) return false;
     final perm = await FlutterForegroundTask.checkNotificationPermission();
     if (perm != NotificationPermission.granted) {
       await FlutterForegroundTask.requestNotificationPermission();
@@ -110,18 +115,21 @@ class NotifyService {
   }
 
   static Future<void> requestBatteryExemption() async {
+    if (kIsWeb) return;
     if (!await FlutterForegroundTask.isIgnoringBatteryOptimizations) {
       await FlutterForegroundTask.requestIgnoreBatteryOptimization();
     }
   }
 
-  static Future<bool> get isRunning => FlutterForegroundTask.isRunningService;
+  static Future<bool> get isRunning =>
+      kIsWeb ? Future.value(false) : FlutterForegroundTask.isRunningService;
 
   static const _serviceIcon = NotificationIcon(
     metaDataName: 'io.github.danielferrarir.shannon.service_icon',
   );
 
   static Future<void> start() async {
+    if (kIsWeb) return;
     if (await FlutterForegroundTask.isRunningService) {
       // A service started by an older build keeps its old icon otherwise.
       await FlutterForegroundTask.updateService(notificationIcon: _serviceIcon);
@@ -138,7 +146,9 @@ class NotifyService {
     );
   }
 
-  static Future<void> stop() => FlutterForegroundTask.stopService();
+  static Future<void> stop() async {
+    if (!kIsWeb) await FlutterForegroundTask.stopService();
+  }
 
   /// Shows one cmux notification as a system notification.
   static Future<void> show(Map<String, dynamic> n) async {
