@@ -1,6 +1,6 @@
 # Shannon
 
-Claude Code on a phone (Android, and iOS in progress), built around cmux: a
+Claude Code on a phone (Android and iOS), built around cmux: a
 Flutter app talks over Tailscale to a Node bridge on the user's Mac. Public
 repo, MIT, unofficial.
 

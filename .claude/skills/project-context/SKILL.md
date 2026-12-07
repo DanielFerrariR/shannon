@@ -4,10 +4,10 @@ description: "Shannon's architecture: what it is, how the phone app (Android and
 ---
 # Shannon: how it works
 
-Shannon is Claude Code on a phone (Android, and iPhone in progress), built around
+Shannon is Claude Code on a phone (Android and iPhone), built around
 cmux (a macOS terminal app with workspaces, tabs and a
 control socket). It is unofficial, MIT, a public repo, and sold on Google
-Play. There are three parts:
+Play and the App Store. There are three parts:
 
 ```
 Phone app (Flutter)    ──HTTP over Tailscale──▶  bridge (Node, on the Mac)  ──unix socket──▶  cmux

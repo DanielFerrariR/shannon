@@ -2,13 +2,11 @@
 
 # Shannon
 
-**Claude Code on your Android phone, built around [cmux](https://cmux.com).** Shannon connects to the cmux on your Mac **over Tailscale only**. You follow Claude's conversations as a native chat, answer its questions with a tap, and drive your terminals, markdown and browser tabs from your phone.
+**Claude Code on your Android phone or iPhone, built around [cmux](https://cmux.com).** Shannon connects to the cmux on your Mac **over Tailscale only**. You follow Claude's conversations as a native chat, answer its questions with a tap, and drive your terminals, markdown and browser tabs from your phone.
 
 The name nods to Claude Shannon, the father of information theory, who also designed relay circuits.
 
-**[Get Shannon on Google Play](https://play.google.com/store/apps/details?id=io.github.danielferrarir.shannon)**, or install the free APK from [Releases](https://github.com/DanielFerrariR/shannon/releases). Then set up your Mac: see [Setup](#setup).
-
-An **iPhone** version is on its way to the App Store; until then you can build it yourself (see [Build for iPhone](#build-for-iphone)).
+**[Get Shannon on Google Play](https://play.google.com/store/apps/details?id=io.github.danielferrarir.shannon)** or **[on the App Store](https://apps.apple.com/us/app/shannon-remote-terminal/id6843808840)**, or install the free Android APK from [Releases](https://github.com/DanielFerrariR/shannon/releases). Then set up your Mac: see [Setup](#setup).
 
 > Shannon is an independent, unofficial project. It is not affiliated with or endorsed by Anthropic or manaflow (cmux). "Claude", "Claude Code" and "cmux" are used here only to describe what it works with.
 
@@ -83,7 +81,7 @@ Security model:
 
 ## Setup
 
-You need a Mac with [cmux](https://cmux.com) and [Homebrew](https://brew.sh), an Android phone, and a free [Tailscale](https://tailscale.com/download) account. No Homebrew yet? Install it with the one command on [brew.sh](https://brew.sh), or see [From a clone, without Homebrew](#from-a-clone-without-homebrew).
+You need a Mac with [cmux](https://cmux.com) and [Homebrew](https://brew.sh), an Android phone or iPhone, and a free [Tailscale](https://tailscale.com/download) account. No Homebrew yet? Install it with the one command on [brew.sh](https://brew.sh), or see [From a clone, without Homebrew](#from-a-clone-without-homebrew).
 
 ### 1. Tailscale on both devices
 
@@ -109,9 +107,9 @@ Why password mode: by default cmux only lets processes it started use its socket
 
 ### 3. Pair the phone
 
-1. Install Shannon from [Google Play](https://play.google.com/store/apps/details?id=io.github.danielferrarir.shannon), or the APK from [Releases](https://github.com/DanielFerrariR/shannon/releases).
+1. Install Shannon from [Google Play](https://play.google.com/store/apps/details?id=io.github.danielferrarir.shannon) or the [App Store](https://apps.apple.com/us/app/shannon-remote-terminal/id6843808840), or the Android APK from [Releases](https://github.com/DanielFerrariR/shannon/releases).
 2. Tap **Scan setup QR** and scan the code in the Mac's terminal, or type the Mac, port and token it shows.
-3. Allow notifications, and exempt Shannon from battery optimization so alerts keep arriving.
+3. Allow notifications. On Android, also exempt Shannon from battery optimization so alerts keep arriving.
 
 ### Other commands
 
@@ -214,7 +212,7 @@ Then, in App Store Connect, add the build to the new App Store version and submi
 
 ## Support Shannon
 
-Shannon is free and open source: build it yourself or install the APK from [Releases](https://github.com/DanielFerrariR/shannon/releases). If it's useful to you, **[buying it on Google Play](https://play.google.com/store/apps/details?id=io.github.danielferrarir.shannon)** is the way to support it. You also get automatic updates through the store.
+Shannon is free and open source: build it yourself or install the APK from [Releases](https://github.com/DanielFerrariR/shannon/releases). If it's useful to you, **buying it on [Google Play](https://play.google.com/store/apps/details?id=io.github.danielferrarir.shannon) or the [App Store](https://apps.apple.com/us/app/shannon-remote-terminal/id6843808840)** is the way to support it. You also get automatic updates through the store.
 
 Bug reports and ideas are welcome in [Issues](https://github.com/DanielFerrariR/shannon/issues).
 
