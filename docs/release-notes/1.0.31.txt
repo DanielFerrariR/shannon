@@ -1,0 +1,7 @@
+<en-US>
+• Long-press a tab or a workspace for the Mac's menu: close the ones around it, move a tab to another workspace, color, describe, reorder, mark read or unread.
+• Notifications list: tap the bell at the top of the sidebar.
+• Browser tabs are live: scroll, tap and type like a phone browser, and screenshot a page or a part of it.
+• Select text across lines in chats, terminals and Markdown.
+• Needs the updated bridge on your Mac: brew upgrade shannon-bridge
+</en-US>

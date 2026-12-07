@@ -18,7 +18,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # of the product and file versions while build-number is used as the build suffix.
 # Shannon: bump this to release (ADR-0010), always raising the build number,
 # and add docs/release-notes/<version>.txt.
-version: 1.0.30+30
+version: 1.0.31+31
 
 environment:
   sdk: ^3.14.0
