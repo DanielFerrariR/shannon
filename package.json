@@ -15,7 +15,10 @@
     "store:capture": "node store/capture.mjs",
     "store:compose": "node store/compose.mjs",
     "store:screenshots": "pnpm web:build && pnpm web:build:unpaired && pnpm store:capture && pnpm store:compose",
-    "store:readme": "node store/compose.mjs --readme"
+    "store:readme": "node store/compose.mjs --readme",
+    "store:push": "node scripts/store-push.mjs",
+    "store:push:dry-run": "node scripts/store-push.mjs --dry-run",
+    "release:android": "node scripts/release-android.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2"
