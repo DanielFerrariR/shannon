@@ -252,6 +252,23 @@ void main() {
       );
     });
 
+    test('reads rows whose runs leave the blank cells out', () {
+      List<TerminalRun> gapped(String marker, String n, String label) => [
+        if (marker.isNotEmpty) TerminalRun(0, 1, marker, _s),
+        TerminalRun(2, 2, n, _s),
+        TerminalRun(5, label.length, label, _s),
+      ];
+      expect(
+        menuOptionCount([
+          gapped('❯', '1.', 'Red'),
+          gapped('', '2.', 'Green'),
+          gapped('', '3.', 'Blue'),
+          gapped('', '4.', 'Yellow'),
+        ]),
+        4,
+      );
+    });
+
     test('is null without a menu', () {
       expect(count([' ❯ fix the 2. item', ' ? for shortcuts']), isNull);
     });

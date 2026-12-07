@@ -442,7 +442,7 @@ List<List<TerminalRun>> claudeLiveBlock(List<List<TerminalRun>> screenRows) {
 int? menuOptionCount(List<List<TerminalRun>> liveBlock) {
   var next = 1;
   for (final row in liveBlock) {
-    final m = _menuOption.firstMatch(row.map((r) => r.text).join());
+    final m = _menuOption.firstMatch(_Line.fromRuns(row).text);
     if (m != null && int.parse(m[1]!) == next) next++;
   }
   return next > 1 ? next - 1 : null;
