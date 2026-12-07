@@ -284,6 +284,10 @@ class _GroupHeader extends StatelessWidget {
   const _GroupHeader({required this.group});
   final WorkspaceGroup group;
 
+  /// Taps this close to the left edge count as the chevron's, a bit wider
+  /// than the 30 dp it takes so it's easy to hit.
+  static const _chevronWidth = 36.0;
+
   @override
   Widget build(BuildContext context) {
     final app = AppStateScope.of(context);
@@ -291,6 +295,7 @@ class _GroupHeader extends StatelessWidget {
     final selected =
         group.anchorId != null && group.anchorId == app.selectedWorkspaceId;
     final collapsed = app.groupCollapsed(group);
+    var tapX = double.infinity;
     // Like cmux: a selected group header gets a quiet grey fill, not the
     // workspace highlight color.
     final color = t.fg;
@@ -305,32 +310,31 @@ class _GroupHeader extends StatelessWidget {
       child: Material(
         color: selected ? t.surfaceHigh : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
+        // One target, so a tap anywhere ripples across the whole row: on the
+        // chevron it folds the group, elsewhere it opens the group's own
+        // workspace (or folds, when it has none).
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
-          onTap: group.anchorId == null
-              ? () => app.toggleGroup(group)
-              : () {
-                  HapticFeedback.selectionClick();
-                  app.selectWorkspace(group.anchorId!);
-                  Navigator.pop(context);
-                },
+          onTapDown: (d) => tapX = d.localPosition.dx,
+          onTap: () {
+            if (group.anchorId == null || tapX < _chevronWidth) {
+              app.toggleGroup(group);
+              return;
+            }
+            HapticFeedback.selectionClick();
+            app.selectWorkspace(group.anchorId!);
+            Navigator.pop(context);
+          },
           child: Padding(
             padding: const EdgeInsets.fromLTRB(0, 6, 10, 6),
             child: Row(
               children: [
-                // Its own target (it folds; the row opens the group's
-                // workspace). A circle that fits the row: a bigger one is
-                // clipped at the top and bottom into a squarish patch.
-                InkResponse(
-                  radius: 14,
-                  onTap: () => app.toggleGroup(group),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    child: Icon(
-                      collapsed ? Icons.chevron_right : Icons.expand_more,
-                      size: 18,
-                      color: t.muted,
-                    ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Icon(
+                    collapsed ? Icons.chevron_right : Icons.expand_more,
+                    size: 18,
+                    color: t.muted,
                   ),
                 ),
                 Icon(Icons.folder, size: 16, color: t.muted),
