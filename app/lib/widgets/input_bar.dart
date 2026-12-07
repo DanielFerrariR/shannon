@@ -16,6 +16,10 @@ const _listFresh = Duration(seconds: 30);
 
 /// The round buttons, the clip and a one-line field share this height.
 const _buttonSize = 42.0;
+const _fieldFont = 14.0;
+const _fieldLine = 1.4;
+// The outlined field adds about 1 of its own around the line and padding.
+const _fieldPadY = (_buttonSize - 1 - _fieldFont * _fieldLine) / 2;
 
 class InputBar extends StatefulWidget {
   const InputBar({
@@ -554,13 +558,19 @@ class _InputBarState extends State<InputBar> {
                           ],
                           minLines: 1,
                           maxLines: 5,
-                          textAlignVertical: TextAlignVertical.center,
+                          // A fixed line height, whatever font draws it, so
+                          // the padding can make one line button-tall.
+                          strutStyle: const StrutStyle(
+                            fontSize: _fieldFont,
+                            height: _fieldLine,
+                            forceStrutHeight: true,
+                          ),
                           keyboardType: TextInputType.multiline,
                           textInputAction: TextInputAction.newline,
                           style: TextStyle(
                             fontFamily: kMonoFont,
                             fontFamilyFallback: kMonoFallback,
-                            fontSize: 14,
+                            fontSize: _fieldFont,
                             color: theme.fg,
                           ),
                           cursorColor: theme.accent,
@@ -573,14 +583,11 @@ class _InputBarState extends State<InputBar> {
                                 ? 'Alt + key…'
                                 : 'Message or command',
                             // One line is as tall as the round buttons.
-                            constraints: const BoxConstraints(
-                              minHeight: _buttonSize,
-                            ),
                             contentPadding: EdgeInsets.fromLTRB(
                               12,
-                              8,
+                              _fieldPadY,
                               online ? _buttonSize : 12,
-                              8,
+                              _fieldPadY,
                             ),
                           ),
                         ),
