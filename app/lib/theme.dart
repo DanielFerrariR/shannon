@@ -102,14 +102,27 @@ class ThemeController extends ChangeNotifier with WidgetsBindingObserver {
     );
   }
 
+  bool _noMacThemes = false;
+
+  /// The bridge sends themes, but cmux has no light and dark themes set.
+  bool get noMacThemes => _noMacThemes;
+
   /// Keeps cmux's light and dark themes (from /state). A bridge that doesn't
-  /// send them leaves the last ones known.
-  void setMacThemes(MacThemes? m) {
-    if (m == null) return;
-    final json = jsonEncode(m.toJson());
-    if (_macThemes != null && json == jsonEncode(_macThemes!.toJson())) {
+  /// send them ([sent] false) leaves the last ones known.
+  void setMacThemes(MacThemes? m, {bool sent = true}) {
+    if (m == null) {
+      if (!sent || (_noMacThemes && _macThemes == null)) return;
+      _noMacThemes = true;
+      _macThemes = null;
+      notifyListeners();
+      SharedPreferences.getInstance().then((p) => p.remove(_macThemesKey));
       return;
     }
+    final json = jsonEncode(m.toJson());
+    final changed =
+        _macThemes == null || json != jsonEncode(_macThemes!.toJson());
+    if (!changed && !_noMacThemes) return;
+    _noMacThemes = false;
     _macThemes = m;
     notifyListeners();
     SharedPreferences.getInstance().then(

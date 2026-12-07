@@ -4,8 +4,16 @@ import '../models/models.dart';
 import '../theme.dart';
 
 /// What the theme choice shows, in words, for the setting's subtitle.
-String themeChoiceHint(ThemeChoice choice, MacThemes? themes) {
+String themeChoiceHint(
+  ThemeChoice choice,
+  MacThemes? themes, {
+  bool unset = false,
+}) {
   const mac = 'Follows the Mac: cmux\'s colors, light or dark as the Mac is.';
+  if (themes == null && unset) {
+    return '$mac To pick light or dark here, set both in cmux on the Mac: '
+        'cmux themes set --light "Catppuccin Latte" --dark "Catppuccin Mocha"';
+  }
   if (themes == null) {
     return '$mac To pick light or dark here, update the bridge on your Mac.';
   }
@@ -37,7 +45,9 @@ class ThemeSetting extends StatelessWidget {
         ListTile(
           leading: const Icon(Icons.palette_outlined),
           title: const Text('Theme'),
-          subtitle: Text(themeChoiceHint(t.choice, themes)),
+          subtitle: Text(
+            themeChoiceHint(t.choice, themes, unset: t.noMacThemes),
+          ),
           trailing: _swatches(t),
         ),
         Padding(

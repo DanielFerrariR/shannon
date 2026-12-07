@@ -172,7 +172,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       error = null;
       if (s.theme != null) theme.update(s.theme!);
       theme.setAppearance(s.appearance);
-      theme.setMacThemes(s.macThemes);
+      theme.setMacThemes(s.macThemes, sent: s.sendsMacThemes);
       _ensureSelection();
       notifyListeners();
     } catch (e) {

@@ -88,6 +88,10 @@ void main() {
       themeChoiceHint(ThemeChoice.system, m),
       "Follows the phone: cmux's Day when light, Night when dark.",
     );
+    expect(
+      themeChoiceHint(ThemeChoice.mac, null, unset: true),
+      contains('cmux themes set --light'),
+    );
     final same = MacThemes.fromJson({..._json, 'dark': _json['light']})!;
     expect(
       themeChoiceHint(ThemeChoice.light, same),

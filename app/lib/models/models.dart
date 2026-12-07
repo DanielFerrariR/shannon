@@ -454,6 +454,7 @@ class CmuxState {
     this.theme,
     this.appearance = const SidebarAppearance(),
     this.macThemes,
+    this.sendsMacThemes = false,
     this.groups = const [],
   });
   final List<WorkspaceGroup> groups;
@@ -472,6 +473,10 @@ class CmuxState {
 
   /// cmux's light and dark themes; null from a bridge older than 1.0.29.
   final MacThemes? macThemes;
+
+  /// The bridge knows about themes: a null [macThemes] then means cmux has
+  /// no light and dark themes set.
+  final bool sendsMacThemes;
 
   factory CmuxState.fromJson(Map<String, dynamic> j) {
     final wsList = _maps((j['workspaces'] as Map?)?['workspaces']);
@@ -502,6 +507,7 @@ class CmuxState {
       theme: TerminalTheme.fromJson(j['theme']),
       appearance: SidebarAppearance.fromJson(j['appearance']),
       macThemes: MacThemes.fromJson(j['mac_themes']),
+      sendsMacThemes: j.containsKey('mac_themes'),
       groups: [
         for (final g in _maps((j['workspaces'] as Map?)?['groups']))
           ?WorkspaceGroup.fromJson(g),
