@@ -79,8 +79,8 @@ function readAccent() {
   return null;
 }
 
-// The macOS accent color, which cmux's native controls (the tab bar and its
-// unread dots) always use, whatever cmux's own accent is.
+// The macOS accent color, which cmux's tab bar marks the selected tab with
+// (its unread dots are plain system blue), whatever cmux's own accent is.
 function readMacAccent() {
   return MAC_ACCENTS[readDefault('AppleAccentColor', null) ?? 4] ?? MAC_ACCENTS[4];
 }

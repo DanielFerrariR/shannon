@@ -121,11 +121,14 @@ class ThemeController extends ChangeNotifier {
       _appearance.accent ??
       (isDark ? const Color(0xFF0A84FF) : const Color(0xFF007AFF));
 
-  /// The macOS accent: cmux's native controls, like the tab bar's unread
-  /// dots, always use it. Unset (or an older bridge), it is macOS blue.
-  Color get macAccent =>
-      _appearance.system ??
-      (isDark ? const Color(0xFF0A84FF) : const Color(0xFF007AFF));
+  /// macOS's system blue: cmux's tab bar draws unread dots in it, whatever
+  /// the accents.
+  Color get systemBlue =>
+      isDark ? const Color(0xFF0A84FF) : const Color(0xFF007AFF);
+
+  /// The macOS accent: cmux's tab bar marks the selected tab with it.
+  /// Unset (or an older bridge), it is macOS blue.
+  Color get macAccent => _appearance.system ?? systemBlue;
 
   /// The selected workspace fill: cmux's Selection Highlight, exactly.
   Color get highlight => _appearance.selection ?? cmuxAccent;
