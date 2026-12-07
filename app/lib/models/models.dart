@@ -278,23 +278,27 @@ class StatusEntry {
     required this.value,
     this.icon,
     this.color,
-    this.isRunningAgent = false,
+    this.inAccent = false,
   });
   final String key;
   final String value;
   final String? icon;
   final Color? color;
 
-  /// An agent at work (cmux's `work=running`): cmux draws it in its accent
-  /// rather than in [color]. Always false from a bridge older than that.
-  final bool isRunningAgent;
+  /// Drawn in cmux's accent rather than in [color]. cmux does that for the
+  /// color #4C8DFF (`cmux set-status --help`: it "draws as the cmux
+  /// accent"), which Claude Code's hook uses for Running and Waiting, and
+  /// for an agent at work (`work=running`).
+  final bool inAccent;
 
   factory StatusEntry.fromJson(Map<String, dynamic> j) => StatusEntry(
     key: _str(j['key']) ?? '',
     value: _str(j['value']) ?? '',
     icon: _str(j['icon']),
     color: parseHexColor(j['color']),
-    isRunningAgent: j['work'] == 'running',
+    inAccent:
+        j['work'] == 'running' ||
+        (j['color'] as Object?)?.toString().toUpperCase() == '#4C8DFF',
   );
 }
 

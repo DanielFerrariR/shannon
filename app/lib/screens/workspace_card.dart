@@ -116,16 +116,14 @@ class WorkspaceCard extends StatelessWidget {
                             _status(
                               sfSymbolIcon(e.icon),
                               e.value,
-                              // Like cmux: a running agent in its accent.
+                              // Like cmux: #4C8DFF and running agents in its accent.
                               onFill != null
                                   ? titleColor
-                                  : e.isRunningAgent
+                                  : e.inAccent
                                   ? t.cmuxAccent
                                   : (e.color ?? mutedColor),
                               onFill ??
-                                  (e.isRunningAgent
-                                      ? t.cmuxAccent
-                                      : mutedColor),
+                                  (e.inAccent ? t.cmuxAccent : mutedColor),
                             )
                         else if (status != null)
                           _status(
