@@ -103,6 +103,8 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   bool _foreground = true;
   bool _refreshing = false;
   int _eventsBackoff = 1;
+  int _failures = 0;
+  Timer? _retry;
 
   Future<void> _start() async {
     // Reopen what the phone was showing last (not whatever the Mac has focused).
@@ -180,8 +182,17 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       theme.setMacThemes(s.macThemes, sent: s.sendsMacThemes);
       _ensureSelection();
       notifyListeners();
+      _failures = 0;
     } catch (e) {
       if (_disposed) return;
+      // One failed poll is often a hiccup (switching tabs, a busy Mac): keep
+      // showing the last state and retry at once; offline only if that fails
+      // too, so the input bar doesn't blink "Not connected".
+      if (++_failures == 1 && state != null) {
+        _retry?.cancel();
+        _retry = Timer(const Duration(milliseconds: 400), refresh);
+        return;
+      }
       error = e.toString();
       notifyListeners();
     } finally {
@@ -310,6 +321,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     _disposed = true;
     WidgetsBinding.instance.removeObserver(this);
     _poll?.cancel();
+    _retry?.cancel();
     _eventsRetry?.cancel();
     _events?.cancel();
     _flashes.close();
