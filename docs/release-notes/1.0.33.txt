@@ -1,0 +1,8 @@
+<en-US>
+• Reorder tabs: hold a tab and drag it, or let go without moving for its menu. Your Mac's layout doesn't change.
+• Close tabs to the left, right or others closes the tabs you see beside it.
+• Shell commands sent with ! show a red !, as in Claude Code.
+• Needs input shows in your accent color with a bell, like the Mac.
+• A brief network hiccup no longer flashes "Not connected".
+• The Agent notifications switch no longer flips on after opening Settings.
+</en-US>

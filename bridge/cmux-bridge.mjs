@@ -40,7 +40,7 @@ import {
 
 // The release version, as in app/pubspec.yaml: the release check keeps
 // them equal.
-const VERSION = '1.0.32';
+const VERSION = '1.0.33';
 function log(...args) {
   console.log(new Date().toISOString(), ...args);
 }
