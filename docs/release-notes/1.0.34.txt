@@ -1,0 +1,8 @@
+<en-US>
+• The tab strip shows as many tabs as fit, with readable titles. The rest wait behind "+N", which lists every tab: tap to switch, hold and move to reorder, hold for its menu.
+• A tab waiting for your input shows a bell.
+• Lighter tab lines, like cmux on the Mac.
+• Holding a tab or workspace opens its menu without lifting it; it lifts only when you drag.
+• Moving tabs no longer slides the screen.
+• A new browser tab opens blank with its address bar ready, like cmux.
+</en-US>
