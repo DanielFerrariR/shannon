@@ -62,8 +62,8 @@ dot was left.
 
 - cmux doesn't report which tabs are marked unread by hand, so the tab
   menu offers "Mark as read" or "unread" by the tab's notifications.
-- "To the left" and "to the right" follow cmux, within the tab's pane. The
-  phone's strip lists panes one after another, so a tab with nothing beside
-  it on the phone has nothing beside it on the Mac either.
+- "To the left", "to the right" and "other tabs" follow the phone's strip,
+  in the phone's order (ADR-0015): the phone closes those tabs one by one,
+  not through cmux's actions, which go by the tab's pane.
 - An older bridge refuses the new methods with 403; the app then asks for a
   bridge update instead of showing the error.

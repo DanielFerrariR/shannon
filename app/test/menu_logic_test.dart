@@ -15,12 +15,26 @@ CmuxNotification _note(String id, {int? minute, bool read = false}) =>
     });
 
 void main() {
-  test('tabsBeside counts the tabs on each side', () {
+  test('tabsBeside lists the tabs on each side, in order', () {
     final tabs = [_tab('a'), _tab('b'), _tab('c')];
-    expect(tabsBeside(tabs, 'a'), (left: 0, right: 2));
-    expect(tabsBeside(tabs, 'b'), (left: 1, right: 1));
-    expect(tabsBeside(tabs, 'c'), (left: 2, right: 0));
-    expect(tabsBeside(tabs, 'gone'), (left: 0, right: 0));
+    List<List<String>> sides(String id) {
+      final b = tabsBeside(tabs, id);
+      return [b.left, b.right];
+    }
+
+    expect(sides('a'), [
+      <String>[],
+      ['b', 'c'],
+    ]);
+    expect(sides('b'), [
+      ['a'],
+      ['c'],
+    ]);
+    expect(sides('c'), [
+      ['a', 'b'],
+      <String>[],
+    ]);
+    expect(sides('gone'), [<String>[], <String>[]]);
   });
 
   test('workspacesBeside counts the workspaces above and below', () {

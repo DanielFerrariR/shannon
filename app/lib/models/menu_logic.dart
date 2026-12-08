@@ -5,14 +5,18 @@ import 'models.dart';
 /// The tab and workspace menus' decisions, kept out of the widgets so they
 /// can be tested.
 
-/// How many tabs sit left and right of [id] in the phone's strip. On the
-/// Mac "to the left" means within the tab's pane; the strip lists panes one
-/// after another, so a tab with nothing beside it here has nothing in its
-/// pane either.
-({int left, int right}) tabsBeside(List<SurfaceInfo> tabs, String id) {
-  final i = tabs.indexWhere((s) => s.id == id);
-  if (i < 0) return (left: 0, right: 0);
-  return (left: i, right: tabs.length - 1 - i);
+/// The tabs left and right of [id] in the phone's strip, in the phone's
+/// order (ADR-0015), for "Close tabs to the left / right". The phone closes
+/// them itself, so they are the tabs the user sees beside it, not cmux's
+/// within the tab's pane.
+({List<String> left, List<String> right}) tabsBeside(
+  List<SurfaceInfo> tabs,
+  String id,
+) {
+  final ids = [for (final t in tabs) t.id];
+  final i = ids.indexOf(id);
+  if (i < 0) return (left: const [], right: const []);
+  return (left: ids.sublist(0, i), right: ids.sublist(i + 1));
 }
 
 /// How many workspaces sit above and below [id] in cmux's order.

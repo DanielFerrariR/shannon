@@ -22,7 +22,7 @@ Future<void> showTabActions(
   // the menu is open, which would end the flow silently. The navigator stays.
   final context = Navigator.of(from).context;
   final app = AppStateScope.read(context);
-  final beside = tabsBeside(ws.surfaces, s.id);
+  final beside = tabsBeside(app.tabsOf(ws), s.id);
   final unread = (app.state?.unreadForSurface(s.id) ?? 0) > 0;
   final action = await showMenuSheet<String>(
     context,
@@ -59,13 +59,13 @@ Future<void> showTabActions(
           'close-left',
           'Close tabs to the left',
           icon: Icons.first_page,
-          enabled: beside.left > 0,
+          enabled: beside.left.isNotEmpty,
         ),
         MenuEntry(
           'close-right',
           'Close tabs to the right',
           icon: Icons.last_page,
-          enabled: beside.right > 0,
+          enabled: beside.right.isNotEmpty,
         ),
         MenuEntry(
           'close-others',
@@ -122,7 +122,7 @@ Future<void> _run(
   WorkspaceInfo ws,
   SurfaceInfo s,
   String action,
-  ({int left, int right}) beside,
+  ({List<String> left, List<String> right}) beside,
 ) async {
   switch (action) {
     case 'rename':
@@ -132,11 +132,12 @@ Future<void> _run(
     case 'close':
       await confirmClose(context, app, s);
     case 'close-left' || 'close-right' || 'close-others':
-      final n = switch (action) {
+      final ids = switch (action) {
         'close-left' => beside.left,
         'close-right' => beside.right,
-        _ => ws.surfaces.length - 1,
+        _ => [...beside.left, ...beside.right],
       };
+      final n = ids.length;
       final which = switch (action) {
         'close-left' => n == 1 ? 'the tab to the left' : 'the tabs to the left',
         'close-right' =>
@@ -149,7 +150,11 @@ Future<void> _run(
         'This closes them on the Mac too, ending anything running in them.',
       );
       if (!ok) return;
-      await app.client.tabAction(s.id, action, force: true);
+      // One by one, not cmux's close-left/right/others: those go by the
+      // tab's pane in cmux's order, and the phone's strip has its own.
+      for (final id in ids) {
+        await app.client.closeSurface(id);
+      }
     case 'move':
       if (context.mounted) await _moveTab(context, app, ws, s);
       return;

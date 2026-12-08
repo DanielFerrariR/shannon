@@ -25,8 +25,9 @@ is in.
 ## Consequences
 
 - The phone and the Mac can show tabs in different orders.
-- The menu's "Close tabs to the left / right" still follow cmux's order
-  within the pane (ADR-0014): they are cmux's own actions.
+- The menu's "Close tabs to the left / right" and "Close other tabs" go
+  by the phone's strip, so they close the tabs the user sees: the phone
+  closes them one by one. If one fails, the ones before it stay closed.
 - Rejected: reordering on the Mac within a pane (needs the bridge to report
   panes, and a drop across a pane would be refused for no visible reason),
   and across panes (it would rearrange the Mac's splits from a phone drag).
