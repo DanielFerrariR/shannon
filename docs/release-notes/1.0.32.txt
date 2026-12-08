@@ -1,0 +1,7 @@
+<en-US>
+• Reorder tabs: hold a tab and drag it. Let go without moving for its menu. The order is kept on the phone; your Mac's layout doesn't change.
+• Close tabs to the left, right or others now closes the tabs you see beside it.
+• Shell commands sent with ! show a red !, as in Claude Code.
+• A brief network hiccup no longer flashes "Not connected".
+• The Agent notifications switch no longer flips on a moment after opening Settings.
+</en-US>
