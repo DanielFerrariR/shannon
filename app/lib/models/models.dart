@@ -308,8 +308,7 @@ class StatusEntry {
   /// Drawn in cmux's accent rather than in [color]. cmux does that for the
   /// color #4C8DFF (`cmux set-status --help`: it "draws as the cmux
   /// accent"), which Claude Code's hook uses for Running, Waiting and
-  /// Needs input, and for an agent at work or waiting on you (`work=running`,
-  /// `work=needsInput`).
+  /// Needs input, and for an agent at work (`work=running`).
   final bool inAccent;
 
   factory StatusEntry.fromJson(Map<String, dynamic> j) => StatusEntry(
@@ -319,7 +318,6 @@ class StatusEntry {
     color: parseHexColor(j['color']),
     inAccent:
         j['work'] == 'running' ||
-        j['work'] == 'needsInput' ||
         (j['color'] as Object?)?.toString().toUpperCase() == '#4C8DFF',
   );
 }

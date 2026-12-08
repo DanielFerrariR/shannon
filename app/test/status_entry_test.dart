@@ -11,9 +11,8 @@ void main() {
     expect(entry({'color': '#4c8dff'}).inAccent, isTrue);
   });
 
-  test('and an agent at work or needing input, whatever its color', () {
+  test('and an agent at work, whatever its color', () {
     expect(entry({'color': '#FF0000', 'work': 'running'}).inAccent, isTrue);
-    expect(entry({'work': 'needsInput'}).inAccent, isTrue);
   });
 
   test('other colors stay their own', () {
