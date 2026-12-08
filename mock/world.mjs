@@ -241,8 +241,10 @@ export function createWorld() {
 
   const statuses = {
     [IDS.wsSync]: ['claude-code=Idle icon=pause.circle.fill work=idle priority=5'],
-    [IDS.wsPush]: ['claude-code=Needs input icon=bell.fill work=needsInput priority=5'],
-    [IDS.wsSite]: ['claude-code=Running icon=bolt.fill work=running priority=5'],
+    [IDS.wsPush]: [
+      'claude-code=Needs input icon=bell.fill color=#4C8DFF work=needsInput priority=5',
+    ],
+    [IDS.wsSite]: ['claude-code=Running icon=bolt.fill color=#4C8DFF work=running priority=5'],
     [IDS.wsDotfiles]: [],
   };
 

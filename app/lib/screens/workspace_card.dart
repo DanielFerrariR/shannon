@@ -72,7 +72,7 @@ class WorkspaceCard extends StatelessWidget {
                             _status(
                               sfSymbolIcon(e.icon),
                               e.value,
-                              // Like cmux: #4C8DFF and running agents in its accent.
+                              // Like cmux: #4C8DFF, running and needs-input in its accent.
                               onFill != null
                                   ? titleColor
                                   : e.inAccent
@@ -83,10 +83,10 @@ class WorkspaceCard extends StatelessWidget {
                             )
                         else if (status != null)
                           _status(
-                            ws.anyNeedsInput ? Icons.front_hand : Icons.bolt,
+                            // cmux's bell, in its accent like Running.
+                            ws.anyNeedsInput ? Icons.notifications : Icons.bolt,
                             status,
-                            onFill ??
-                                (ws.anyNeedsInput ? t.warning : t.cmuxAccent),
+                            onFill ?? t.cmuxAccent,
                             onFill ?? mutedColor,
                           ),
                         if (branch != null || ws.pullRequests.isNotEmpty)
