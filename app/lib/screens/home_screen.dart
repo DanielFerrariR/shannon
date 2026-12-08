@@ -63,7 +63,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final app = AppStateScope.of(context);
     final t = CmuxTheme.of(context);
     final ws = app.selectedWorkspace;
-    final surfaces = ws?.surfaces ?? const <SurfaceInfo>[];
+    final surfaces = ws == null ? const <SurfaceInfo>[] : app.tabsOf(ws);
     final index = surfaces.indexWhere((s) => s.id == app.selectedSurfaceId);
 
     return Scaffold(

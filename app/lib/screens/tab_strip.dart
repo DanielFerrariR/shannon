@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
@@ -95,6 +96,8 @@ class TabStrip extends StatefulWidget {
 class _TabStripState extends State<TabStrip> {
   final _keys = <String, GlobalKey>{};
   String? _lastSelected;
+  Offset? _downAt;
+  double _moved = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -134,14 +137,51 @@ class _TabStripState extends State<TabStrip> {
             bottom: 0,
             child: Container(height: 1, color: t.divider),
           ),
-          ListView(
-            scrollDirection: Axis.horizontal,
-            children: [
-              for (final s in ws.surfaces)
-                _chip(context, app, t, ws, s, s.id == selected),
-            ],
-          ),
+          _tabs(context, app, t, ws, selected),
         ],
+      ),
+    );
+  }
+
+  /// Like the sidebar: hold a tab and it lifts; move to drag it (the
+  /// phone's order only, ADR-0015), or let go without moving for its menu
+  /// (the Mac's right-click menu).
+  Widget _tabs(
+    BuildContext context,
+    AppState app,
+    ThemeController t,
+    WorkspaceInfo ws,
+    String? selected,
+  ) {
+    final tabs = app.tabsOf(ws);
+    return Listener(
+      onPointerDown: (e) {
+        _downAt = e.position;
+        _moved = 0;
+      },
+      onPointerMove: (e) {
+        final d = _downAt == null ? 0.0 : (e.position - _downAt!).distance;
+        if (d > _moved) _moved = d;
+      },
+      child: ReorderableListView.builder(
+        scrollDirection: Axis.horizontal,
+        buildDefaultDragHandles: false,
+        itemCount: tabs.length,
+        onReorderStart: (_) => HapticFeedback.mediumImpact(),
+        onReorderEnd: (i) {
+          if (_moved > 10 || i >= tabs.length) return;
+          showTabActions(context, ws, tabs[i]);
+        },
+        // [to] is already the index in the list without the dragged tab.
+        onReorderItem: (from, to) {
+          if (to == from || _moved <= 10) return;
+          app.moveTabOnPhone(ws, from, to);
+        },
+        itemBuilder: (context, i) => ReorderableDelayedDragStartListener(
+          key: ValueKey(tabs[i].id),
+          index: i,
+          child: _chip(context, app, t, ws, tabs[i], tabs[i].id == selected),
+        ),
       ),
     );
   }
@@ -167,10 +207,9 @@ class _TabStripState extends State<TabStrip> {
       key: key,
       type: MaterialType.transparency,
       child: InkWell(
-        // Like cmux, tapping the selected tab does nothing; a long press
-        // opens its menu (the Mac's right-click menu).
+        // Like cmux, tapping the selected tab does nothing. Holding it is
+        // the strip's: drag, or its menu.
         onTap: selected ? null : () => app.selectSurface(s.id),
-        onLongPress: () => showTabActions(context, ws, s),
         child: Ink(
           padding: EdgeInsets.only(left: 12, right: selected ? 2 : 12),
           decoration: BoxDecoration(

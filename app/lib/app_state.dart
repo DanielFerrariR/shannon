@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -9,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'api/bridge_client.dart';
 import 'api/connection.dart';
 import 'models/models.dart';
+import 'models/tab_order.dart';
 import 'theme.dart';
 
 /// App-wide state: the bridge connection, the latest cmux snapshot and what the
@@ -65,6 +67,30 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
+  /// The phone's own tab order per workspace (ADR-0015), saved on the
+  /// phone: holding a tab and dragging it changes only this.
+  final Map<String, List<String>> _tabOrder = {};
+
+  /// [ws]'s tabs in the phone's order.
+  List<SurfaceInfo> tabsOf(WorkspaceInfo ws) {
+    final saved = _tabOrder[ws.id];
+    if (saved == null) return ws.surfaces;
+    final byId = {for (final s in ws.surfaces) s.id: s};
+    return [
+      for (final id in orderTabs([...byId.keys], saved)) byId[id]!,
+    ];
+  }
+
+  void moveTabOnPhone(WorkspaceInfo ws, int from, int to) {
+    _tabOrder[ws.id] = moveTab([for (final s in tabsOf(ws)) s.id], from, to);
+    notifyListeners();
+    final live = state?.workspaces.map((w) => w.id).toSet() ?? {};
+    _tabOrder.removeWhere((id, _) => !live.contains(id));
+    SharedPreferences.getInstance().then(
+      (p) => p.setString('tab_order', jsonEncode(_tabOrder)),
+    );
+  }
+
   /// Random per app run, for this phone's terminal viewer ids.
   final String deviceTag = List.generate(
     8,
@@ -112,6 +138,16 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     if (_disposed) return;
     selectedWorkspaceId ??= prefs.getString('sel_workspace');
     selectedSurfaceId ??= prefs.getString('sel_surface');
+    final order = prefs.getString('tab_order');
+    if (order != null) {
+      try {
+        (jsonDecode(order) as Map<String, dynamic>).forEach(
+          (ws, ids) => _tabOrder[ws] = [...(ids as List).cast<String>()],
+        );
+      } on Object catch (_) {
+        // A broken saved order is dropped: the Mac's order is used instead.
+      }
+    }
     final conversations = prefs.getBool('agent_conversations') ?? true;
     if (conversations != agentConversations) {
       agentConversations = conversations;
