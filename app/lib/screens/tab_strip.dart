@@ -3,10 +3,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../models/models.dart';
+import '../models/tab_fit.dart';
 import '../theme.dart';
 import '../widgets/claude_mark.dart';
 import '../widgets/dialogs.dart';
+import '../widgets/hold_to_drag.dart';
 import 'tab_actions.dart';
+import 'tab_overflow_sheet.dart';
 
 /// cmux status icons are SF Symbol names; these are the Material look-alikes.
 IconData sfSymbolIcon(String? name) {
@@ -85,6 +88,67 @@ class NewTabButtons extends StatelessWidget {
   }
 }
 
+/// A tab's icon, in the strip and in the list of every tab: cmux's bell in
+/// its accent while Claude waits for input (as in the sidebar), Claude's mark
+/// on a Claude tab (as in cmux's tab bar), else the kind of tab.
+Widget tabIcon(ThemeController t, WorkspaceInfo ws, SurfaceInfo s, bool on) {
+  final agent = ws.agentFor(s.id);
+  if (agent?.needsInput ?? false) {
+    return Icon(Icons.notifications, size: 14, color: t.cmuxAccent);
+  }
+  if (agent?.agentSource?.toLowerCase().contains('claude') ?? false) {
+    return const ClaudeMark(size: 14);
+  }
+  return Icon(surfaceIcon(s.kind), size: 14, color: on ? t.fg : t.muted);
+}
+
+/// The unread dot: system blue, like cmux's tab bar, which doesn't follow
+/// any accent.
+Widget unreadDot(ThemeController t, {Color? color}) => Container(
+  width: 7,
+  height: 7,
+  decoration: BoxDecoration(
+    color: color ?? t.systemBlue,
+    shape: BoxShape.circle,
+  ),
+);
+
+const _tabTitleStyle = TextStyle(fontSize: 13);
+const _tabTitleSelected = TextStyle(fontSize: 13, fontWeight: FontWeight.w600);
+const _maxTitle = 160.0;
+
+/// A tab's width with its whole title (up to [_maxTitle]): what [fitTabs]
+/// shares the strip from. Matches [_TabStripState._chip]'s padding.
+double _naturalWidth(
+  SurfaceInfo s,
+  bool selected,
+  bool unread,
+  TextStyle base,
+  TextScaler scaler,
+) {
+  final p = TextPainter(
+    text: TextSpan(
+      text: s.title,
+      style: base.merge(selected ? _tabTitleSelected : _tabTitleStyle),
+    ),
+    maxLines: 1,
+    textDirection: TextDirection.ltr,
+    textScaler: scaler,
+  )..layout();
+  final title = p.width.ceilToDouble().clamp(0, _maxTitle);
+  p.dispose();
+  // left pad + icon + gap + title + (dot) + right pad or close button +
+  // the hairline on the right, and a pixel or two for rounding.
+  return 12 +
+      14 +
+      6 +
+      title +
+      (unread && !selected ? 13 : 0) +
+      (selected ? 2 + 40 : 12) +
+      1 +
+      2;
+}
+
 class TabStrip extends StatefulWidget {
   const TabStrip({super.key, required this.workspace});
   final WorkspaceInfo workspace;
@@ -94,33 +158,22 @@ class TabStrip extends StatefulWidget {
 }
 
 class _TabStripState extends State<TabStrip> {
-  final _keys = <String, GlobalKey>{};
-  String? _lastSelected;
-  Offset? _downAt;
-  double _moved = 0;
+  final _hold = HoldToDrag();
+
+  @override
+  void dispose() {
+    _hold.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final app = AppStateScope.of(context);
     final t = CmuxTheme.of(context);
-    final ws = widget.workspace;
-    final selected = app.selectedSurfaceId;
-    if (selected != _lastSelected) {
-      _lastSelected = selected;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        final ctx = _keys[selected]?.currentContext;
-        if (ctx != null) {
-          Scrollable.ensureVisible(
-            ctx,
-            duration: const Duration(milliseconds: 200),
-            alignment: 0.5,
-          );
-        }
-      });
-    }
     // The hairlines above and under the bar run behind the tabs, so the
     // selected tab, filled with the content's background, opens onto the
-    // content as on the Mac, and its accent strip covers the top one.
+    // content as on the Mac, and its accent strip covers the top one. As
+    // on the Mac, a sliver of background keeps the content off it (see
+    // HomeScreen), or a grey box below would look like part of the tab.
     return SizedBox(
       height: 40,
       child: Stack(
@@ -129,60 +182,102 @@ class _TabStripState extends State<TabStrip> {
             left: 0,
             right: 0,
             top: 0,
-            child: Container(height: 1, color: t.divider),
+            child: Container(height: 1, color: t.tabDivider),
           ),
           Positioned(
             left: 0,
             right: 0,
             bottom: 0,
-            child: Container(height: 1, color: t.divider),
+            child: Container(height: 1, color: t.tabDivider),
           ),
-          _tabs(context, app, t, ws, selected),
+          LayoutBuilder(builder: (context, c) => _tabs(context, c.maxWidth)),
         ],
       ),
     );
   }
 
-  /// Like the sidebar: hold a tab and it lifts; move to drag it (the
-  /// phone's order only, ADR-0015), or let go without moving for its menu
-  /// (the Mac's right-click menu).
-  Widget _tabs(
-    BuildContext context,
-    AppState app,
-    ThemeController t,
-    WorkspaceInfo ws,
-    String? selected,
-  ) {
+  /// As many tabs as fit, the selected one always among them, and a "+N"
+  /// chip for the rest (ADR-0016). Like the sidebar: hold a tab and move to
+  /// drag it (the phone's order only, ADR-0015), lifting once it moves, or
+  /// let go without moving for its menu (the Mac's right-click menu).
+  Widget _tabs(BuildContext context, double width) {
+    final app = AppStateScope.of(context);
+    final t = CmuxTheme.of(context);
+    final ws = widget.workspace;
     final tabs = app.tabsOf(ws);
-    return Listener(
-      onPointerDown: (e) {
-        _downAt = e.position;
-        _moved = 0;
-      },
-      onPointerMove: (e) {
-        final d = _downAt == null ? 0.0 : (e.position - _downAt!).distance;
-        if (d > _moved) _moved = d;
-      },
-      child: ReorderableListView.builder(
-        scrollDirection: Axis.horizontal,
-        buildDefaultDragHandles: false,
-        itemCount: tabs.length,
-        onReorderStart: (_) => HapticFeedback.mediumImpact(),
-        onReorderEnd: (i) {
-          if (_moved > 10 || i >= tabs.length) return;
-          showTabActions(context, ws, tabs[i]);
-        },
-        // [to] is already the index in the list without the dragged tab.
-        onReorderItem: (from, to) {
-          if (to == from || _moved <= 10) return;
-          app.moveTabOnPhone(ws, from, to);
-        },
-        itemBuilder: (context, i) => ReorderableDelayedDragStartListener(
-          key: ValueKey(tabs[i].id),
-          index: i,
-          child: _chip(context, app, t, ws, tabs[i], tabs[i].id == selected),
+    final selectedId = app.selectedSurfaceId;
+    final sel = tabs.indexWhere((s) => s.id == selectedId);
+    bool unread(SurfaceInfo s) => (app.state?.unreadForSurface(s.id) ?? 0) > 0;
+    // Measured as the tabs draw it: each tab's Material gives its text
+    // bodyMedium (letter spacing included).
+    final base =
+        Theme.of(context).textTheme.bodyMedium ??
+        DefaultTextStyle.of(context).style;
+    final scaler = MediaQuery.textScalerOf(context);
+    final fit = fitTabs(
+      [
+        for (final (i, s) in tabs.indexed)
+          _naturalWidth(s, i == sel, unread(s), base, scaler),
+      ],
+      sel < 0 ? 0 : sel,
+      width,
+    );
+    final shown = [for (final i in fit.visible) tabs[i]];
+    final hidden = [
+      for (final (i, s) in tabs.indexed)
+        if (!fit.visible.contains(i)) s,
+    ];
+    return Row(
+      children: [
+        Expanded(
+          child: _hold.watch(
+            ReorderableListView.builder(
+              scrollDirection: Axis.horizontal,
+              physics: const NeverScrollableScrollPhysics(),
+              buildDefaultDragHandles: false,
+              itemCount: shown.length,
+              onReorderStart: (_) => HapticFeedback.mediumImpact(),
+              proxyDecorator: (child, _, _) => _hold.proxy(child),
+              onReorderEnd: (i) {
+                if (_hold.moved || i >= shown.length) return;
+                showTabActions(context, ws, shown[i]);
+              },
+              // [to] is already the index in the list without the dragged
+              // tab; the strip may skip tabs, so map it to the full order.
+              onReorderItem: (from, to) {
+                if (to == from || !_hold.moved) return;
+                final (a, b) = fullMove(fit.visible, from, to);
+                app.moveTabOnPhone(ws, a, b);
+              },
+              itemBuilder: (context, i) => ReorderableDelayedDragStartListener(
+                key: ValueKey(shown[i].id),
+                index: i,
+                child: SizedBox(
+                  width: fit.widths[i],
+                  child: _chip(
+                    context,
+                    app,
+                    t,
+                    ws,
+                    shown[i],
+                    shown[i].id == selectedId,
+                    unread(shown[i]),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
-      ),
+        if (hidden.isNotEmpty)
+          _OverflowChip(
+            workspace: ws,
+            count: hidden.length,
+            needsInput: hidden.any(
+              (s) => ws.agentFor(s.id)?.needsInput ?? false,
+            ),
+            unread: hidden.any(unread),
+          ),
+      ],
     );
   }
 
@@ -193,10 +288,8 @@ class _TabStripState extends State<TabStrip> {
     WorkspaceInfo ws,
     SurfaceInfo s,
     bool selected,
+    bool unread,
   ) {
-    final key = _keys.putIfAbsent(s.id, GlobalKey.new);
-    final agent = ws.agentFor(s.id);
-    final unread = (app.state?.unreadForSurface(s.id) ?? 0) > 0;
     // Like cmux's tab bar: flat tabs split by hairlines; the selected one
     // has the content's background, open to it below, with a strip in the
     // macOS accent along its top edge and an x to close it.
@@ -204,7 +297,6 @@ class _TabStripState extends State<TabStrip> {
     // shows over the selected tab's background, and the tab still covers
     // the strip's hairlines.
     return Material(
-      key: key,
       type: MaterialType.transparency,
       child: InkWell(
         // Like cmux, tapping the selected tab does nothing. Holding it is
@@ -219,50 +311,28 @@ class _TabStripState extends State<TabStrip> {
                 color: selected ? t.macAccent : Colors.transparent,
                 width: 2,
               ),
-              right: BorderSide(color: t.divider),
+              right: BorderSide(color: t.tabDivider),
             ),
           ),
           child: Row(
-            mainAxisSize: MainAxisSize.min,
             children: [
-              // Like cmux: a Claude tab shows Claude's mark instead of the
-              // terminal icon.
-              if (agent?.agentSource?.toLowerCase().contains('claude') ?? false)
-                const ClaudeMark(size: 14)
-              else
-                Icon(
-                  surfaceIcon(s.kind),
-                  size: 14,
-                  color: selected ? t.fg : t.muted,
-                ),
+              tabIcon(t, ws, s, selected),
               const SizedBox(width: 6),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 160),
+              Expanded(
                 child: Text(
                   s.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: selected ? t.fg : t.muted,
-                    fontWeight: selected ? FontWeight.w600 : null,
-                  ),
+                  style: (selected ? _tabTitleSelected : _tabTitleStyle)
+                      .copyWith(color: selected ? t.fg : t.muted),
                 ),
               ),
               // On the Mac, a pane with unread notifications gets a ring, and
               // the panes sit side by side. The phone shows one tab at a time,
-              // so a tab also carries a dot until it is read: system blue,
-              // like cmux's tab bar, which doesn't follow any accent.
+              // so a tab also carries a dot until it is read.
               if (unread && !selected) ...[
                 const SizedBox(width: 6),
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: BoxDecoration(
-                    color: t.systemBlue,
-                    shape: BoxShape.circle,
-                  ),
-                ),
+                unreadDot(t),
               ],
               if (selected)
                 IconButton(
@@ -279,19 +349,59 @@ class _TabStripState extends State<TabStrip> {
   }
 }
 
-/// Asks for a URL; a bare host gets http:// for localhost, else https://.
-Future<String?> promptUrl(BuildContext context) async {
-  final v = await promptText(
-    context,
-    'New browser tab',
-    hint: 'URL, e.g. localhost:3000',
-  );
-  if (v == null || v.isEmpty) return null;
-  return v.contains('://')
-      ? v
-      : RegExp(r'^(localhost|127\.0\.0\.1)(:|/|$)').hasMatch(v)
-      ? 'http://$v'
-      : 'https://$v';
+/// "+N" at the end of the strip: the tabs that don't fit. Its dot says one
+/// of them waits for input (cmux's accent) or is unread (system blue).
+class _OverflowChip extends StatelessWidget {
+  const _OverflowChip({
+    required this.workspace,
+    required this.count,
+    required this.needsInput,
+    required this.unread,
+  });
+  final WorkspaceInfo workspace;
+  final int count;
+  final bool needsInput;
+  final bool unread;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = CmuxTheme.of(context);
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: () => showTabOverflow(context, workspace),
+        child: Tooltip(
+          message: 'All tabs',
+          child: SizedBox(
+            width: 44,
+            height: 40,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Text(
+                  '+$count',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: t.muted,
+                  ),
+                ),
+                if (needsInput || unread)
+                  Positioned(
+                    top: 8,
+                    right: 6,
+                    child: unreadDot(
+                      t,
+                      color: needsInput ? t.cmuxAccent : null,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Shows the new tab [id] once the state lists it.
@@ -306,13 +416,12 @@ Future<void> showNewTab(AppState app, String? id) async {
   }
 }
 
-/// Asks for a URL and opens it in a new browser tab, then shows it.
+/// Opens a blank browser tab and shows it, as cmux does: its address bar
+/// takes the URL.
 Future<void> newBrowserTab(BuildContext context, WorkspaceInfo ws) async {
   final app = AppStateScope.read(context);
-  final url = await promptUrl(context);
-  if (url == null) return;
   try {
-    await showNewTab(app, await app.client.newBrowser(ws.id, url));
+    await showNewTab(app, await app.client.newBrowser(ws.id));
   } catch (e) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));

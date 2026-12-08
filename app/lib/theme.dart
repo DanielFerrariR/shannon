@@ -254,6 +254,10 @@ class ThemeController extends ChangeNotifier with WidgetsBindingObserver {
   Color get surfaceHigh => Color.lerp(bg, _ink, isDark ? 0.11 : 0.08)!;
   Color get divider => Color.lerp(bg, _ink, isDark ? 0.14 : 0.12)!;
 
+  /// The tab strip's hairlines: as faint as cmux's tab bar draws them
+  /// (#1B1B1B on #0D0D0D), so the tabs read as one bar, not a grid.
+  Color get tabDivider => Color.lerp(bg, _ink, isDark ? 0.06 : 0.08)!;
+
   /// The message box: like Liquify's glass input, a step lighter than the
   /// [surface] panel it sits on, never darker (that reads as a hole). Light
   /// themes use [bg], already lighter than the panel.

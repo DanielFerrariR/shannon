@@ -5,6 +5,7 @@ import '../app_state.dart';
 import '../models/models.dart';
 import '../theme.dart';
 import '../widgets/dialogs.dart';
+import '../widgets/hold_to_drag.dart';
 import '../widgets/tap_margin.dart';
 import 'notifications_sheet.dart';
 import 'settings_screen.dart';
@@ -22,10 +23,15 @@ class Sidebar extends StatefulWidget {
 class _SidebarState extends State<Sidebar> {
   bool _busy = false;
 
-  // Long-press, like a phone's home screen: hold a row and it lifts; move to
-  // drag it, or let go without moving for its menu.
-  Offset? _downAt;
-  double _moved = 0;
+  // Hold a row: move to drag it (it lifts once it moves), or let go
+  // without moving for its menu.
+  final _hold = HoldToDrag();
+
+  @override
+  void dispose() {
+    _hold.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -142,23 +148,19 @@ class _SidebarState extends State<Sidebar> {
   Widget _list(AppState app) {
     final s = app.state!;
     final rows = sidebarRows(s, app.groupCollapsed);
-    return Listener(
-      onPointerDown: (e) {
-        _downAt = e.position;
-        _moved = 0;
-      },
-      onPointerMove: (e) {
-        final d = _downAt == null ? 0.0 : (e.position - _downAt!).distance;
-        if (d > _moved) _moved = d;
-      },
-      child: ReorderableListView.builder(
+    return _hold.watch(
+      ReorderableListView.builder(
         padding: const EdgeInsets.fromLTRB(8, 4, 8, 16),
         physics: const AlwaysScrollableScrollPhysics(),
         buildDefaultDragHandles: false,
         itemCount: rows.length,
         onReorderStart: (_) => HapticFeedback.mediumImpact(),
+        // The card lifts, not the whole row: a grouped workspace's indent
+        // stays behind.
+        proxyDecorator: (child, i, _) =>
+            _hold.proxy(child, build: (lift) => _row(s, rows[i], lift: lift)),
         onReorderEnd: (i) {
-          if (_moved > 10 || i >= rows.length) return;
+          if (_hold.moved || i >= rows.length) return;
           final r = rows[i];
           if (r.isHeader) {
             _groupActions(context, r.header!);
@@ -169,7 +171,7 @@ class _SidebarState extends State<Sidebar> {
         },
         // [to] is already the index in the list without the dragged row.
         onReorderItem: (from, to) async {
-          if (_busy || to == from || _moved <= 10) return;
+          if (_busy || to == from || !_hold.moved) return;
           final want = dropResult(s, app.groupCollapsed, from, to);
           final messenger = ScaffoldMessenger.of(context);
           setState(() => _busy = true);
@@ -184,25 +186,25 @@ class _SidebarState extends State<Sidebar> {
         },
         itemBuilder: (context, i) {
           final r = rows[i];
-          final Widget body;
-          final String key;
-          if (r.isHeader) {
-            body = _GroupHeader(group: r.header!);
-            key = 'g:${r.header!.id}';
-          } else {
-            body = Padding(
-              padding: EdgeInsets.only(left: r.group != null ? 16 : 0),
-              child: WorkspaceCard(ws: s.workspace(r.workspace)!),
-            );
-            key = 'w:${r.workspace}';
-          }
           return ReorderableDelayedDragStartListener(
-            key: ValueKey(key),
+            key: ValueKey(
+              r.isHeader ? 'g:${r.header!.id}' : 'w:${r.workspace}',
+            ),
             index: i,
-            child: body,
+            child: _row(s, r),
           );
         },
       ),
+    );
+  }
+
+  /// A sidebar row: a group's header, or a workspace's card, indented in a
+  /// group; [lift] while dragged.
+  Widget _row(CmuxState s, SidebarRow r, {double lift = 0}) {
+    if (r.isHeader) return _GroupHeader(group: r.header!, lift: lift);
+    return Padding(
+      padding: EdgeInsets.only(left: r.group != null ? 16 : 0),
+      child: WorkspaceCard(ws: s.workspace(r.workspace)!, lift: lift),
     );
   }
 
@@ -297,8 +299,11 @@ Future<void> _groupActions(BuildContext from, WorkspaceGroup g) async {
 
 /// "⌄ 📁 Group 1": tap to open the group's own workspace, chevron to fold.
 class _GroupHeader extends StatelessWidget {
-  const _GroupHeader({required this.group});
+  const _GroupHeader({required this.group, this.lift = 0});
   final WorkspaceGroup group;
+
+  /// While dragged, as [WorkspaceCard.lift].
+  final double lift;
 
   /// Taps this close to the left edge count as the chevron's, a bit wider
   /// than the 30 dp it takes so it's easy to hit.
@@ -338,7 +343,8 @@ class _GroupHeader extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 4),
       onTapAt: (p) => tap(p.dx),
       child: Material(
-        color: selected ? t.surfaceHigh : Colors.transparent,
+        color: selected || lift > 0 ? t.surfaceHigh : Colors.transparent,
+        elevation: lift,
         borderRadius: BorderRadius.circular(10),
         // One target, so a tap anywhere ripples across the whole row.
         child: InkWell(

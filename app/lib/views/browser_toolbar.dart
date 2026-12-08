@@ -55,11 +55,32 @@ class _BrowserToolbarState extends State<BrowserToolbar> {
   final _focus = FocusNode();
   bool _editing = false;
 
+  /// A blank tab (cmux opens new ones at about:blank) starts with its
+  /// address bar open, once, as a browser's new tab does.
+  bool _editedBlank = false;
+
+  bool get _blank => widget.url == 'about:blank';
+
   @override
   void initState() {
     super.initState();
     _focus.addListener(() {
       if (!_focus.hasFocus && _editing) setState(() => _editing = false);
+    });
+    _editIfBlank();
+  }
+
+  @override
+  void didUpdateWidget(BrowserToolbar old) {
+    super.didUpdateWidget(old);
+    _editIfBlank();
+  }
+
+  void _editIfBlank() {
+    if (!_blank || _editedBlank) return;
+    _editedBlank = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_editing) _edit();
     });
   }
 
@@ -71,7 +92,7 @@ class _BrowserToolbarState extends State<BrowserToolbar> {
   }
 
   void _edit() {
-    final url = widget.url ?? '';
+    final url = _blank ? '' : widget.url ?? '';
     _ctl.value = TextEditingValue(
       text: url,
       selection: TextSelection(baseOffset: 0, extentOffset: url.length),
@@ -196,10 +217,17 @@ class _BrowserToolbarState extends State<BrowserToolbar> {
                     behavior: HitTestBehavior.opaque,
                     onTap: _edit,
                     child: Text(
-                      widget.url == null ? '…' : addressLabel(widget.url),
+                      widget.url == null
+                          ? '…'
+                          : _blank
+                          ? 'Type a URL'
+                          : addressLabel(widget.url),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 14, color: t.fg),
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: _blank ? t.muted : t.fg,
+                      ),
                     ),
                   ),
           ),

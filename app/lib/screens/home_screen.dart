@@ -23,13 +23,18 @@ class _HomeScreenState extends State<HomeScreen> {
   PageController? _pages;
   String? _pagesWorkspace;
 
+  /// The tab the pages were last asked to show.
+  String? _pagesSurface;
+
   @override
   void dispose() {
     _pages?.dispose();
     super.dispose();
   }
 
-  PageController _controllerFor(WorkspaceInfo ws, int index) {
+  PageController _controllerFor(WorkspaceInfo ws, int index, String? id) {
+    final sameTab = id == _pagesSurface;
+    _pagesSurface = id;
     if (_pages == null || _pagesWorkspace != ws.id) {
       _pages?.dispose();
       _pages = PageController(initialPage: index);
@@ -41,6 +46,13 @@ class _HomeScreenState extends State<HomeScreen> {
             !p.hasClients ||
             _animating ||
             p.page?.round() == index) {
+          return;
+        }
+        // The same tab at a new place (a tab moved, or one before it
+        // opened or closed): jump, so the content stays put, as in cmux,
+        // where only the tabs move. Another tab: slide to it.
+        if (sameTab) {
+          p.jumpToPage(index);
           return;
         }
         _animating = true;
@@ -130,43 +142,61 @@ class _HomeScreenState extends State<HomeScreen> {
                 style: TextStyle(color: t.muted),
               ),
             )
-          : PageView.builder(
-              controller: _controllerFor(ws, index < 0 ? 0 : index),
-              itemCount: surfaces.length,
-              onPageChanged: (i) {
-                if (!_animating) app.selectSurface(surfaces[i].id);
-              },
-              itemBuilder: (context, i) {
-                final s = surfaces[i];
-                final active = s.id == app.selectedSurfaceId;
-                if (s.isTerminal) {
-                  return TerminalTab(
-                    key: ValueKey('t-${s.id}'),
+          // Like cmux, a sliver of background between the strip and the
+          // content, so the selected tab, open below, never runs into a
+          // grey prompt box or header.
+          : Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: PageView.builder(
+                controller: _controllerFor(
+                  ws,
+                  index < 0 ? 0 : index,
+                  app.selectedSurfaceId,
+                ),
+                itemCount: surfaces.length,
+                // Pages are keyed 't-<id>', 'm-<id>'…: a tab that moves
+                // keeps its page (a terminal stays connected).
+                findChildIndexCallback: (key) {
+                  final v = key is ValueKey<String> ? key.value : null;
+                  if (v == null || v.length < 3) return null;
+                  final i = surfaces.indexWhere((s) => s.id == v.substring(2));
+                  return i < 0 ? null : i;
+                },
+                onPageChanged: (i) {
+                  if (!_animating) app.selectSurface(surfaces[i].id);
+                },
+                itemBuilder: (context, i) {
+                  final s = surfaces[i];
+                  final active = s.id == app.selectedSurfaceId;
+                  if (s.isTerminal) {
+                    return TerminalTab(
+                      key: ValueKey('t-${s.id}'),
+                      surface: s,
+                      workspaceId: ws.id,
+                      active: active,
+                    );
+                  }
+                  if (s.isMarkdown) {
+                    return MarkdownTab(
+                      key: ValueKey('m-${s.id}'),
+                      surface: s,
+                      active: active,
+                    );
+                  }
+                  if (s.isBrowser) {
+                    return BrowserTab(
+                      key: ValueKey('b-${s.id}'),
+                      surface: s,
+                      active: active,
+                    );
+                  }
+                  return SnapshotTab(
+                    key: ValueKey('s-${s.id}'),
                     surface: s,
-                    workspaceId: ws.id,
                     active: active,
                   );
-                }
-                if (s.isMarkdown) {
-                  return MarkdownTab(
-                    key: ValueKey('m-${s.id}'),
-                    surface: s,
-                    active: active,
-                  );
-                }
-                if (s.isBrowser) {
-                  return BrowserTab(
-                    key: ValueKey('b-${s.id}'),
-                    surface: s,
-                    active: active,
-                  );
-                }
-                return SnapshotTab(
-                  key: ValueKey('s-${s.id}'),
-                  surface: s,
-                  active: active,
-                );
-              },
+                },
+              ),
             ),
     );
   }

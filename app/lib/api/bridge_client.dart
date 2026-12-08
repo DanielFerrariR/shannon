@@ -269,12 +269,13 @@ class BridgeClient {
     {'group_id': id, 'before_group_id': ?before, 'after_group_id': ?after},
   );
 
-  /// Opens [url] in a new browser tab; returns its surface id.
-  Future<String?> newBrowser(String workspaceId, String url) async {
+  /// Opens a new browser tab, blank like cmux's (about:blank) unless [url]
+  /// is given; returns its surface id.
+  Future<String?> newBrowser(String workspaceId, {String? url}) async {
     final r = await rpc('surface.create', {
       'workspace_id': workspaceId,
       'type': 'browser',
-      'url': url,
+      'url': ?url,
       'focus': false,
     });
     return r is Map ? r['surface_id'] as String? : null;

@@ -166,9 +166,7 @@ Future<void> _run(
       );
       return;
     case 'new-browser':
-      final url = await promptUrl(context);
-      if (url == null) return;
-      final r = await app.client.tabAction(s.id, 'new-browser-right', url: url);
+      final r = await app.client.tabAction(s.id, 'new-browser-right');
       await showNewTab(
         app,
         r is Map ? r['created_surface_id'] as String? : null,

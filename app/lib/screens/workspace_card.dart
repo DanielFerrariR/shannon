@@ -7,8 +7,12 @@ import '../theme.dart';
 import 'tab_strip.dart';
 
 class WorkspaceCard extends StatelessWidget {
-  const WorkspaceCard({super.key, required this.ws});
+  const WorkspaceCard({super.key, required this.ws, this.lift = 0});
   final WorkspaceInfo ws;
+
+  /// While dragged: the card's elevation, its own rounded shape lifted (an
+  /// unselected card also gets a fill to lift).
+  final double lift;
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +35,12 @@ class WorkspaceCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Material(
         // Like cmux, only the selected workspace is filled.
-        color: selected ? t.highlight : Colors.transparent,
+        color: selected
+            ? t.highlight
+            : lift > 0
+            ? t.surfaceHigh
+            : Colors.transparent,
+        elevation: lift,
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
