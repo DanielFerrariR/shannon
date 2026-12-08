@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -28,30 +29,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _load();
   }
 
+  // The switch shows the saved choice, read at once. Asking whether the
+  // service runs can take seconds while it starts, which flipped the switch
+  // from off to on after opening Settings.
   Future<void> _load() async {
-    final running = await NotifyService.isRunning;
-    if (mounted) setState(() => _notifications = running);
+    final prefs = await SharedPreferences.getInstance();
+    final on = !kIsWeb && (prefs.getBool('notifications_enabled') ?? true);
+    if (mounted) setState(() => _notifications = on);
   }
 
   Future<void> _setNotifications(bool on) async {
+    setState(() => _notifications = on);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('notifications_enabled', on);
     if (on) {
       final granted = await NotifyService.requestPermissions();
       if (!granted) {
         if (mounted) {
+          setState(() => _notifications = false);
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Notification permission denied')),
           );
         }
         return;
       }
+      await prefs.setBool('notifications_enabled', true);
       await NotifyService.requestBatteryExemption();
       await NotifyService.start();
     } else {
+      await prefs.setBool('notifications_enabled', false);
       await NotifyService.stop();
     }
-    unawaited(_load());
   }
 
   @override
