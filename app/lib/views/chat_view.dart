@@ -177,13 +177,10 @@ class _ChatViewState extends State<ChatView> {
           child: Text.rich(
             TextSpan(
               children: [
-                TextSpan(
-                  text: '❯ ',
-                  style: mono.copyWith(color: t.muted),
-                ),
-                TextSpan(
-                  text: m.text.replaceAll(RegExp(r'\s+'), ' ').trim(),
-                  style: mono.copyWith(color: t.termFg),
+                ...promptSpans(
+                  m.text.replaceAll(RegExp(r'\s+'), ' ').trim(),
+                  mono,
+                  t,
                 ),
               ],
             ),
@@ -374,20 +371,7 @@ class _ChatViewState extends State<ChatView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(
-                      text: '❯ ',
-                      style: mono.copyWith(color: t.muted),
-                    ),
-                    TextSpan(
-                      text: m.text,
-                      style: mono.copyWith(color: t.termFg),
-                    ),
-                  ],
-                ),
-              ),
+              Text.rich(TextSpan(children: [...promptSpans(m.text, mono, t)])),
               if (images.isNotEmpty) ...[
                 const SizedBox(height: 6),
                 Wrap(
@@ -433,6 +417,22 @@ class _ChatViewState extends State<ChatView> {
         );
     }
   }
+}
+
+/// A user message as the Mac shows it: `❯ text`, or for a shell command
+/// sent with `!` (the bridge sends `! command`), the `!` in red instead.
+List<TextSpan> promptSpans(String text, TextStyle mono, ThemeController t) {
+  final shell = text.startsWith('! ');
+  return [
+    TextSpan(
+      text: shell ? '! ' : '❯ ',
+      style: mono.copyWith(color: shell ? t.red : t.muted),
+    ),
+    TextSpan(
+      text: shell ? text.substring(2) : text,
+      style: mono.copyWith(color: t.termFg),
+    ),
+  ];
 }
 
 /// The prompt behind what's at the top of the screen: the last user message
