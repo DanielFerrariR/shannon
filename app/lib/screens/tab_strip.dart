@@ -89,15 +89,12 @@ class NewTabButtons extends StatelessWidget {
   }
 }
 
-/// A tab's icon, in the strip and in the list of every tab: cmux's bell in
-/// its accent while an agent waits for input (as in the sidebar), the
-/// agent's logo from cmux on an agent's tab (as in cmux's tab bar), else the
-/// kind of tab.
+/// A tab's icon, in the strip and in the list of every tab, as in cmux's tab
+/// bar: the agent's logo from cmux on an agent's tab, else the kind of tab.
+/// An agent waiting for input keeps its logo; its notification shows as the
+/// unread dot, as in cmux.
 Widget tabIcon(ThemeController t, WorkspaceInfo ws, SurfaceInfo s, bool on) {
   final agent = ws.agentFor(s.id);
-  if (agent?.needsInput ?? false) {
-    return Icon(Icons.notifications, size: 14, color: t.cmuxAccent);
-  }
   final kind = Icon(surfaceIcon(s.kind), size: 14, color: on ? t.fg : t.muted);
   // An older bridge sends no logo: Claude keeps the one drawn here.
   final fallback =
