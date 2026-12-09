@@ -90,7 +90,7 @@ bridge.on('exit', stop);
 /** The web build, with the bridge's API on the same origin: no CORS needed. */
 function serveWeb(buildDir) {
   const API =
-    /^\/(health|rpc|state|theme|markdown|transcript|complete|events|upload|browser|phone-browser|window)(\/|$)/;
+    /^\/(health|rpc|state|theme|markdown|transcript|complete|events|upload|agent-icon|browser|phone-browser|window)(\/|$)/;
   const TYPES = {
     '.html': 'text/html',
     '.js': 'text/javascript',

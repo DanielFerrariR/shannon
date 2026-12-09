@@ -1,0 +1,4 @@
+<en-US>
+• Every coding agent's tab shows its logo, as in cmux: Claude, Codex, OpenCode, Gemini, Copilot and more. Needs the bridge updated on the Mac.
+• Dragging a workspace in the sidebar keeps it where you dropped it, instead of jumping back while the Mac catches up.
+</en-US>
