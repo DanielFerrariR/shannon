@@ -16,6 +16,9 @@ export function startFakeCmux(socketPath, world) {
     'surface.input_state': (p) => world.inputState(p.surface_id),
     'surface.send_text': (p) => (world.typeText(p.surface_id, String(p.text ?? '')), {}),
     'terminal.paste': (p) => (world.typeText(p.surface_id, String(p.text ?? '')), {}),
+    'workspace.reorder': (p) => (world.reorder(p), {}),
+    'workspace.group.add': (p) => (world.addToGroup(p), {}),
+    'workspace.group.remove': (p) => (world.removeFromGroup(p), {}),
     'surface.send_key': (p) => (world.pressKey(p.surface_id, String(p.key ?? '')), {}),
   };
 

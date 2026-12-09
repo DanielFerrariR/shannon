@@ -193,7 +193,19 @@ export function createWorld() {
       is_focused: x.surface_id === (selected.surface[ws.id] ?? ws.surfaces[0].surface_id),
     })),
   });
-  const workspaces = () => [
+  // The sidebar's order and groups, which the phone can rearrange.
+  const order = [IDS.wsSync, IDS.wsPush, IDS.wsSite, IDS.wsDotfiles];
+  const groupOf = { [IDS.wsSync]: IDS.groupTidepool, [IDS.wsPush]: IDS.groupTidepool };
+  const members = (g) => order.filter((w) => groupOf[w] === g);
+  const place = (wsId, at) => {
+    order.splice(order.indexOf(wsId), 1);
+    order.splice(Math.max(0, at), 0, wsId);
+  };
+  const workspaces = () => {
+    const byId = Object.fromEntries(allWorkspaces().map((w) => [w.id, w]));
+    return order.map((w) => ({ ...byId[w], group_id: groupOf[w] }));
+  };
+  const allWorkspaces = () => [
     {
       id: IDS.wsSync,
       title: 'Offline sync',
@@ -261,11 +273,36 @@ export function createWorld() {
           id: IDS.groupTidepool,
           name: 'tidepool',
           anchor_workspace_id: IDS.wsSync,
-          member_workspace_ids: [IDS.wsSync, IDS.wsPush],
+          member_workspace_ids: members(IDS.groupTidepool),
           is_collapsed: false,
         },
       ],
     }),
+    // Like cmux: a workspace moves before or after another, and one that
+    // joins or leaves a group lands after the group's last member.
+    reorder: ({ workspace_id: w, before_workspace_id: b, after_workspace_id: a }) => {
+      if (!order.includes(w)) return;
+      order.splice(order.indexOf(w), 1);
+      const at = b ? order.indexOf(b) : a ? order.indexOf(a) + 1 : order.length;
+      order.splice(at, 0, w);
+    },
+    addToGroup: ({ group_id: g, workspace_id: w }) => {
+      const last = members(g)
+        .filter((m) => m !== w)
+        .at(-1);
+      groupOf[w] = g;
+      if (last) place(w, order.indexOf(last) + (order.indexOf(w) > order.indexOf(last) ? 1 : 0));
+    },
+    removeFromGroup: ({ workspace_id: w }) => {
+      const g = groupOf[w];
+      if (!g || w === IDS.wsSync) return;
+      const last = members(g)
+        .filter((m) => m !== w)
+        .at(-1);
+      delete groupOf[w];
+      if (last) place(w, order.indexOf(last) + (order.indexOf(w) > order.indexOf(last) ? 1 : 0));
+    },
+    // Its index follows the order, as cmux's does.
     sidebar: () => ({
       workspaces: [
         {
@@ -287,7 +324,9 @@ export function createWorld() {
           listening_ports: [4321],
         },
         { id: IDS.wsDotfiles, index: 3, git_branches: [{ branch: 'main', dirty: true }] },
-      ],
+      ]
+        .map((w) => ({ ...w, index: order.indexOf(w.id) }))
+        .sort((a, b) => a.index - b.index),
     }),
     statusLines: (wsId) => statuses[wsId] ?? [],
     // An older one, read, so the phone's notification list has history.
