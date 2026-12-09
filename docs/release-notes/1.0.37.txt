@@ -1,0 +1,5 @@
+<en-US>
+• Every coding agent's tab shows its logo, as in cmux: Claude, Codex, OpenCode, Gemini, Copilot and more, the same height as the other tab icons. Needs the bridge updated on the Mac.
+• Like cmux, a tab keeps its agent's logo while it waits for your input; the unread dot tells you it's asking. An agent waiting on its own work no longer looks like it needs you.
+• Dragging a workspace in the sidebar keeps it where you dropped it, instead of jumping back while the Mac catches up.
+</en-US>
