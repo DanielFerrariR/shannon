@@ -76,21 +76,27 @@ List<TopItem> currentTop(CmuxState s) {
 }
 
 /// The rows shown while reordering; members of collapsed groups are hidden.
+/// [top] is the order to show (by default the Mac's): a drop shows its
+/// result at once rather than the old order until the Mac has caught up.
+/// Workspaces and groups no longer in [s] are left out.
 List<SidebarRow> sidebarRows(
   CmuxState s,
-  bool Function(WorkspaceGroup) collapsed,
-) {
+  bool Function(WorkspaceGroup) collapsed, {
+  List<TopItem>? top,
+}) {
   final rows = <SidebarRow>[];
-  for (final item in currentTop(s)) {
+  bool exists(String id) => s.workspace(id) != null;
+  for (final item in top ?? currentTop(s)) {
     switch (item) {
       case TopLoose(:final workspaceId):
-        rows.add(SidebarRow.workspace(workspaceId));
+        if (exists(workspaceId)) rows.add(SidebarRow.workspace(workspaceId));
       case TopGroup(:final groupId, :final members):
-        final g = s.group(groupId)!;
+        final g = s.group(groupId);
+        if (g == null) continue;
         rows.add(SidebarRow.header(g));
         if (!collapsed(g)) {
           for (final m in members) {
-            rows.add(SidebarRow.workspace(m, group: g));
+            if (exists(m)) rows.add(SidebarRow.workspace(m, group: g));
           }
         }
     }

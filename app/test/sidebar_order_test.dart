@@ -51,6 +51,25 @@ void main() {
     ]);
   });
 
+  test('rows can show a dropped order before the Mac has it', () {
+    final want = dropResult(_state(), _open, 4, 2);
+    final rows = sidebarRows(_state(), _open, top: want);
+    expect(rows.map((r) => r.isHeader ? 'H' : r.workspace).toList(), [
+      'H',
+      'a',
+      'y',
+      'b',
+      'x',
+    ]);
+    expect(rows[2].group?.id, 'G');
+  });
+
+  test('a dropped order skips workspaces the Mac has closed since', () {
+    final want = [const TopLoose('gone'), const TopLoose('x')];
+    final rows = sidebarRows(_state(), _open, top: want);
+    expect(rows.map((r) => r.workspace).toList(), ['x']);
+  });
+
   test('a loose workspace dropped between members joins the group', () {
     // y (4) to between a and b: index 2 in the list without y.
     expect(_show(dropResult(_state(), _open, 4, 2)), 'G[a,y,b] x');

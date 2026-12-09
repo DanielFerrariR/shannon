@@ -23,6 +23,9 @@ class Sidebar extends StatefulWidget {
 class _SidebarState extends State<Sidebar> {
   bool _busy = false;
 
+  /// The order just dropped, shown until the Mac has it.
+  List<TopItem>? _dropped;
+
   // Hold a row: move to drag it (it lifts once it moves), or let go
   // without moving for its menu.
   final _hold = HoldToDrag();
@@ -147,7 +150,7 @@ class _SidebarState extends State<Sidebar> {
   /// a header moves the whole group. Let go without moving for the menu.
   Widget _list(AppState app) {
     final s = app.state!;
-    final rows = sidebarRows(s, app.groupCollapsed);
+    final rows = sidebarRows(s, app.groupCollapsed, top: _dropped);
     return _hold.watch(
       ReorderableListView.builder(
         padding: const EdgeInsets.fromLTRB(8, 4, 8, 16),
@@ -174,14 +177,22 @@ class _SidebarState extends State<Sidebar> {
           if (_busy || to == from || !_hold.moved) return;
           final want = dropResult(s, app.groupCollapsed, from, to);
           final messenger = ScaffoldMessenger.of(context);
-          setState(() => _busy = true);
+          setState(() {
+            _busy = true;
+            _dropped = want;
+          });
           try {
             await applyOrder(app, want);
           } catch (e) {
             messenger.showSnackBar(SnackBar(content: Text('$e')));
             await app.refresh(force: true);
           } finally {
-            if (mounted) setState(() => _busy = false);
+            if (mounted) {
+              setState(() {
+                _busy = false;
+                _dropped = null;
+              });
+            }
           }
         },
         itemBuilder: (context, i) {
