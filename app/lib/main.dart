@@ -36,6 +36,10 @@ class CmuxAppState extends State<CmuxApp> {
   Map<String, dynamic>? _pendingTarget;
   final _navKey = GlobalKey<NavigatorState>();
 
+  /// The Mac was forgotten: the pairing form starts blank, not with the Mac
+  /// (and token) loaded at launch.
+  bool _forgotten = false;
+
   @override
   void initState() {
     super.initState();
@@ -96,6 +100,7 @@ class CmuxAppState extends State<CmuxApp> {
   Future<void> forget() async {
     await BridgeConnection.clear();
     setState(() {
+      _forgotten = true;
       _app?.dispose();
       _app = null;
     });
@@ -122,7 +127,7 @@ class CmuxAppState extends State<CmuxApp> {
             ),
             home: app == null
                 ? ConnectScreen(
-                    initial: widget.initialConnection,
+                    initial: _forgotten ? null : widget.initialConnection,
                     onConnected: (c) {
                       setState(() => _attach(c));
                       WidgetsBinding.instance.addPostFrameCallback(

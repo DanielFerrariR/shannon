@@ -9,6 +9,25 @@ import '../widgets/command_box.dart';
 import 'bridge_help_screen.dart';
 
 /// First-run setup: where the cmux-bridge lives on the tailnet and its token.
+/// What the pairing form connects to: a setup link pasted in the Mac field
+/// (it carries its own port and token), else the three fields. Null when the
+/// link is not a setup link, or the Mac or token is missing.
+BridgeConnection? pairingTarget({
+  required String host,
+  required String port,
+  required String token,
+}) {
+  if (host.startsWith('cmux-bridge://')) {
+    return BridgeConnection.parseSetupLink(host);
+  }
+  if (host.isEmpty || token.isEmpty) return null;
+  return BridgeConnection(
+    host: host,
+    port: int.tryParse(port) ?? 7799,
+    token: token,
+  );
+}
+
 class ConnectScreen extends StatefulWidget {
   const ConnectScreen({super.key, this.initial, required this.onConnected});
 
@@ -32,17 +51,11 @@ class _ConnectScreenState extends State<ConnectScreen> {
   bool _showToken = false;
 
   void _applySetupLink(String raw) {
-    final c = BridgeConnection.parseSetupLink(raw);
-    if (c == null) {
+    if (BridgeConnection.parseSetupLink(raw) == null) {
       setState(() => _error = 'Not a cmux-bridge setup link');
       return;
     }
-    setState(() {
-      _host.text = c.host;
-      _port.text = '${c.port}';
-      _token.text = c.token;
-      _error = null;
-    });
+    _host.text = raw.trim();
     _connect();
   }
 
@@ -64,21 +77,29 @@ class _ConnectScreenState extends State<ConnectScreen> {
 
   Future<void> _connect() async {
     final host = _host.text.trim();
-    final token = _token.text.trim();
-    final port = int.tryParse(_port.text.trim()) ?? 7799;
-    if (host.isEmpty || token.isEmpty) {
-      setState(() => _error = 'Host and token are required');
+    final isLink = host.startsWith('cmux-bridge://');
+    final conn = pairingTarget(
+      host: host,
+      port: _port.text.trim(),
+      token: _token.text.trim(),
+    );
+    if (conn == null) {
+      setState(
+        () => _error = isLink
+            ? 'Not a cmux-bridge setup link'
+            : 'Host and token are required',
+      );
       return;
     }
-    if (host.startsWith('cmux-bridge://')) {
-      _applySetupLink(host);
-      return;
+    if (isLink) {
+      _host.text = conn.host;
+      _port.text = '${conn.port}';
+      _token.text = conn.token;
     }
     setState(() {
       _busy = true;
       _error = null;
     });
-    final conn = BridgeConnection(host: host, port: port, token: token);
     final client = BridgeClient(conn);
     try {
       final h = await client.health();

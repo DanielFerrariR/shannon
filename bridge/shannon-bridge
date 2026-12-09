@@ -26,7 +26,15 @@ esac
 CONFIG_DIR="$HOME/.config/cmux-bridge"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 CMUX_JSON="$HOME/.config/cmux/cmux.json"
-PORT="${CMUX_BRIDGE_PORT:-7799}"
+# The port: CMUX_BRIDGE_PORT, else the one the installed service runs on
+# (setup may have been given another), else 7799.
+installed_port() {
+  local p
+  p="$(/usr/libexec/PlistBuddy -c 'Print :ProgramArguments:3' "$PLIST" 2>/dev/null || true)"
+  case "$p" in ''|*[!0-9]*) ;; *) echo "$p" ;; esac
+}
+PORT="${CMUX_BRIDGE_PORT:-$(installed_port)}"
+PORT="${PORT:-7799}"
 LOG_DIR="$HOME/Library/Logs/cmux-bridge"
 
 die() { echo "error: $*" >&2; exit 1; }
