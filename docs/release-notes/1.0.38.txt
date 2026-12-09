@@ -1,0 +1,5 @@
+<en-US>
+• After you forget a Mac, the pairing screen starts blank, without the old Mac's address and token.
+• Pasting a setup link in the Mac field connects right away, without filling in the token.
+• On the Mac, shannon-bridge pair and status use the port you set up the bridge with, not always 7799.
+</en-US>
