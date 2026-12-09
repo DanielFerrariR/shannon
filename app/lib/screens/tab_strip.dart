@@ -102,11 +102,14 @@ Widget tabIcon(ThemeController t, WorkspaceInfo ws, SurfaceInfo s, bool on) {
   // An older bridge sends no logo: Claude keeps the one drawn here.
   final fallback =
       (agent?.agentSource?.toLowerCase().contains('claude') ?? false)
-      ? const ClaudeMark(size: 14)
+      ? const SizedBox.square(
+          dimension: 14,
+          child: Center(child: ClaudeMark(size: kAgentLogoSize)),
+        )
       : kind;
   final icon = agent?.agentIcon;
   if (icon == null) return fallback;
-  return AgentIcon(name: icon, dark: t.isDark, size: 14, fallback: fallback);
+  return AgentIcon(name: icon, dark: t.isDark, slot: 14, fallback: fallback);
 }
 
 /// The unread dot: system blue, like cmux's tab bar, which doesn't follow
