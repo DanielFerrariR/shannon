@@ -3,7 +3,8 @@
 // so no image library is needed:
 //   store/out/<device>/NN-id.png   store images: headline, phone, status bar
 //   with --readme: docs/banner.png (1280×640), docs/feature-graphic.png
-//   (1024×500) and docs/screenshots/NN-id.png (framed, no headline)
+//   (1024×500) and docs/screenshots/NN-id.png (framed, no headline, on a
+//   transparent background)
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -104,15 +105,17 @@ async function sampleBars(page) {
   });
 }
 
-async function render(browser, html, { width, height }, out) {
+/** Renders [html] to [out]; [transparent] leaves out the page background. */
+async function render(browser, html, { width, height }, out, { transparent = false } = {}) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+  const bg = transparent ? 'background:transparent;' : '';
   await page.setContent(
-    `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${PAGE_CSS}</style></head><body style="width:${width}px;height:${height}px">${html}</body></html>`,
+    `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${PAGE_CSS}</style></head><body style="${bg}width:${width}px;height:${height}px">${html}</body></html>`,
   );
   await page.evaluate(() => document.fonts.ready);
   await sampleBars(page);
   fs.mkdirSync(path.dirname(out), { recursive: true });
-  await page.screenshot({ path: out });
+  await page.screenshot({ path: out, omitBackground: transparent });
   await page.close();
   console.log(path.relative(process.cwd(), out));
 }
@@ -173,6 +176,8 @@ try {
           `<div style="display:flex;justify-content:center;padding-top:16px">${phone(device, shot, w - 18)}</div>`,
           d,
           path.join(root, 'docs', 'screenshots', name),
+          // Only the phone and its shadow, on GitHub's light or dark page.
+          { transparent: true },
         );
       }
     }

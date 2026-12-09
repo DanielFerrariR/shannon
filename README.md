@@ -10,10 +10,10 @@ The name nods to Claude Shannon, the father of information theory, who also desi
 
 > Shannon is an independent, unofficial project. It is not affiliated with or endorsed by Anthropic or manaflow (cmux). "Claude", "Claude Code" and "cmux" are used here only to describe what it works with.
 
-| **Claude Code as a chat** | **Claude asks, you tap** | **Slash commands and @ files** | **Workspaces like cmux** |
+| **Claude Code as a chat** | **Claude asks, you tap** | **Slash commands<br>and @ files** | **Workspaces like cmux** |
 |:---:|:---:|:---:|:---:|
 | <img src="docs/screenshots/01-chat.png" width="200" alt="A finished Claude Code task shown as a native chat"> | <img src="docs/screenshots/02-question.png" width="200" alt="Claude Code asking which push service to use, with numbered reply chips"> | <img src="docs/screenshots/03-commands.png" width="200" alt="The compose box listing slash commands"> | <img src="docs/screenshots/04-sidebar.png" width="200" alt="The sidebar with a group, agent statuses, branches and ports"> |
-| **Terminals, re-wrapped** | **Markdown tabs** | **Your cmux theme, light or dark** | **Pairing with your Mac** |
+| **Terminals, re-wrapped** | **Markdown tabs** | **Your cmux theme,<br>light or dark** | **Pairing with your Mac** |
 | <img src="docs/screenshots/05-terminal.png" width="200" alt="A terminal tab after git status, lint, build and test runs"> | <img src="docs/screenshots/06-markdown.png" width="200" alt="A plan in a markdown tab, rendered for the phone"> | <img src="docs/screenshots/07-light.png" width="200" alt="Claude Code working, in the light Catppuccin Latte theme"> | <img src="docs/screenshots/08-pairing.png" width="200" alt="The setup screen: Tailscale, the bridge on the Mac, then pairing"> |
 
 Screens from a mock Mac with an invented project (see `mock/`), not real sessions.
