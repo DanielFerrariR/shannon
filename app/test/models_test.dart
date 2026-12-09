@@ -171,6 +171,16 @@ final _state = <String, dynamic>{
 };
 
 void main() {
+  test('needs input is cmux\'s "Needs input", not its "Waiting"', () {
+    TerminalAgentInfo agent(String state) =>
+        TerminalAgentInfo(id: 'T', agentState: state);
+    expect(agent('Needs input').needsInput, isTrue);
+    expect(agent('needsInput').needsInput, isTrue);
+    expect(agent('Waiting').needsInput, isFalse);
+    expect(agent('Running').needsInput, isFalse);
+    expect(agent('Idle').needsInput, isFalse);
+  });
+
   test("a terminal's agent logo comes from the bridge, if it sends one", () {
     final s = CmuxState.fromJson(_state);
     expect(s.workspace('WS-A')!.agentFor('S-1')!.agentIcon, 'Claude');

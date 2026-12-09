@@ -149,12 +149,13 @@ class TerminalAgentInfo {
   final bool isReady;
   final String? cwd;
 
+  /// The agent waits for you: cmux's "Needs input". Not its "Waiting",
+  /// which is the agent waiting on its own background work.
   bool get needsInput {
     final s = agentState?.toLowerCase() ?? '';
     return s.contains('input') ||
         s.contains('question') ||
-        s.contains('permission') ||
-        s == 'waiting';
+        s.contains('permission');
   }
 
   bool get isRunning {
