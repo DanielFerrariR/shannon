@@ -415,6 +415,14 @@ class BridgeClient {
   /// An uploaded image, for thumbnails; use with [authHeaders].
   Uri uploadUrl(String path) => conn.uri('/upload/file', {'path': path});
 
+  /// cmux's logo for an agent, [px] square; use with [authHeaders].
+  Uri agentIconUrl(String name, {required bool dark, required int px}) =>
+      conn.uri('/agent-icon', {
+        'name': name,
+        'dark': dark ? '1' : '0',
+        'px': '$px',
+      });
+
   Map<String, String> get authHeaders => {
     'authorization': 'Bearer ${conn.token}',
   };

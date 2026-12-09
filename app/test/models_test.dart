@@ -131,6 +131,7 @@ final _state = <String, dynamic>{
             'id': 'S-1',
             'agent_source': 'claude',
             'agent_state': 'needsInput',
+            'agent_icon': 'Claude',
             'is_ready': true,
           },
         ],
@@ -170,6 +171,12 @@ final _state = <String, dynamic>{
 };
 
 void main() {
+  test("a terminal's agent logo comes from the bridge, if it sends one", () {
+    final s = CmuxState.fromJson(_state);
+    expect(s.workspace('WS-A')!.agentFor('S-1')!.agentIcon, 'Claude');
+    expect(s.workspace('WS-B')!.agentFor('S-3')!.agentIcon, isNull);
+  });
+
   test('parses colors', () {
     expect(parseHexColor('#0D0D0D'), const Color(0xFF0D0D0D));
     expect(parseHexColor('#abc'), const Color(0xFFAABBCC));

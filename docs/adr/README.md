@@ -41,3 +41,4 @@ bug fixes and refactors that don't change one of these.
 | [0014](0014-tab-and-workspace-menus-on-the-phone.md) | The Mac's tab and workspace menus on the phone | Accepted |
 | [0015](0015-tab-order-on-the-phone-only.md) | Tab order lives on the phone only | Accepted |
 | [0016](0016-tab-strip-fits-the-phone.md) | The tab strip fits the phone instead of scrolling | Accepted |
+| [0017](0017-agent-logos-from-the-macs-cmux.md) | Agent logos come from the Mac's cmux | Accepted |

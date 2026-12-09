@@ -5,6 +5,7 @@ import '../app_state.dart';
 import '../models/models.dart';
 import '../models/tab_fit.dart';
 import '../theme.dart';
+import '../widgets/agent_icon.dart';
 import '../widgets/claude_mark.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/hold_to_drag.dart';
@@ -89,17 +90,23 @@ class NewTabButtons extends StatelessWidget {
 }
 
 /// A tab's icon, in the strip and in the list of every tab: cmux's bell in
-/// its accent while Claude waits for input (as in the sidebar), Claude's mark
-/// on a Claude tab (as in cmux's tab bar), else the kind of tab.
+/// its accent while an agent waits for input (as in the sidebar), the
+/// agent's logo from cmux on an agent's tab (as in cmux's tab bar), else the
+/// kind of tab.
 Widget tabIcon(ThemeController t, WorkspaceInfo ws, SurfaceInfo s, bool on) {
   final agent = ws.agentFor(s.id);
   if (agent?.needsInput ?? false) {
     return Icon(Icons.notifications, size: 14, color: t.cmuxAccent);
   }
-  if (agent?.agentSource?.toLowerCase().contains('claude') ?? false) {
-    return const ClaudeMark(size: 14);
-  }
-  return Icon(surfaceIcon(s.kind), size: 14, color: on ? t.fg : t.muted);
+  final kind = Icon(surfaceIcon(s.kind), size: 14, color: on ? t.fg : t.muted);
+  // An older bridge sends no logo: Claude keeps the one drawn here.
+  final fallback =
+      (agent?.agentSource?.toLowerCase().contains('claude') ?? false)
+      ? const ClaudeMark(size: 14)
+      : kind;
+  final icon = agent?.agentIcon;
+  if (icon == null) return fallback;
+  return AgentIcon(name: icon, dark: t.isDark, size: 14, fallback: fallback);
 }
 
 /// The unread dot: system blue, like cmux's tab bar, which doesn't follow

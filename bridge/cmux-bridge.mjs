@@ -23,6 +23,7 @@ import { PhoneBrowser, parseClip } from './phone-browser.mjs';
 import * as composer from './composer.mjs';
 import { readAppearance } from './appearance.mjs';
 import { readMacThemes } from './themes.mjs';
+import { addAgentIcons, agentIcon } from './agent-icons.mjs';
 import { SocketConnection, SocketPool } from './cmux-socket.mjs';
 import * as socket from './cmux-socket.mjs';
 import * as transcript from './transcript.mjs';
@@ -437,7 +438,7 @@ async function readState() {
     await Promise.all(ids.map(async (id) => [id, await listStatus(id)])),
   );
   return {
-    workspaces,
+    workspaces: await addAgentIcons(workspaces),
     sidebar,
     statuses,
     notifications: notifications.notifications || [],
@@ -445,6 +446,17 @@ async function readState() {
     appearance: readAppearance(),
     mac_themes: readMacThemes(),
   };
+}
+
+/** GET /agent-icon: a tab's agent logo, from the cmux app on this Mac. */
+async function sendAgentIcon(res, q) {
+  const png = await agentIcon(q.get('name') ?? '', {
+    dark: q.get('dark') === '1',
+    px: q.get('px'),
+  });
+  if (!png) throw httpError(404, 'no such agent icon');
+  res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'private, max-age=86400' });
+  res.end(png);
 }
 
 /** POST /browser/*: drives the Mac's own browser tab (see mac-browser.mjs). */
@@ -680,6 +692,8 @@ async function route(req, res) {
     fs.createReadStream(file).pipe(res);
     return;
   }
+
+  if (p === '/agent-icon' && req.method === 'GET') return sendAgentIcon(res, url.searchParams);
 
   if (p.startsWith('/browser/') && req.method === 'POST') {
     return sendJson(res, 200, { ok: true, result: await browserAction(p, await readBody(req)) });

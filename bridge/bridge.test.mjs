@@ -34,6 +34,7 @@ function startFakeCmux() {
             },
             { surface_id: 'BR-1', kind: 'browser', title: 'Docs' },
           ],
+          terminals: [{ id: 'T-1', agent_source: 'claude', agent_state: 'idle' }],
         },
       ],
     },
@@ -100,6 +101,8 @@ before(async () => {
         CMUX_SOCKET_PATH: socketPath,
         CMUX_BRIDGE_CONFIG_DIR: path.join(dir, 'config'),
         SHANNON_UPLOADS_DIR: path.join(dir, 'uploads'),
+        // No cmux app here: agent icons fall back, on any machine.
+        SHANNON_CMUX_APP: path.join(dir, 'cmux.app'),
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     },
@@ -255,6 +258,15 @@ test('refuses an unknown touch, and a frame stream of a tab that is no browser',
   assert.equal(touch.status, 400);
   const stream = await call('/phone-browser/stream?surface_id=MD-1&width=400&height=800');
   assert.equal(stream.status, 404);
+});
+
+test('without the cmux app, no agent icons and the state still loads', async () => {
+  const { result } = await (await call('/state')).json();
+  const t = result.workspaces.workspaces[0].terminals[0];
+  assert.equal(t.agent_source, 'claude');
+  assert.equal(t.agent_icon, undefined);
+  assert.equal((await call('/agent-icon?name=Claude')).status, 404);
+  assert.equal((await call('/agent-icon?name=Claude', { token: 'wrong' })).status, 401);
 });
 
 test('answers 404 for unknown routes', async () => {

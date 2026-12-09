@@ -56,6 +56,7 @@ Phone app   ──HTTP + SSE, bearer token──▶ cmux-bridge (Node, on the Ma
 - the transcript of the Claude Code session cmux reports in a terminal (only files under `~/.claude/projects`);
 - for the compose box, the names and descriptions of commands and skills, and the names (never the contents) of the files in the session's project folder;
 - cmux's light and dark terminal themes: the names in its Ghostty config and those theme files' colors, looked up by name in Ghostty's theme folders (a name that is a path is refused);
+- the agent logos cmux shows on its tabs, drawn from the `AgentIcons` images in the installed cmux app (`cmux.app/Contents/Resources/Assets.car`; only names listed there, nothing else of the app);
 - attachments from the phone and browser screenshots, saved in `~/.local/share/shannon/uploads`, the only folder the bridge writes to. Photos there can be read back for chat thumbnails. Files older than 30 days are deleted.
 
 Arbitrary socket methods, arbitrary file reads and arbitrary browser JavaScript are never exposed.

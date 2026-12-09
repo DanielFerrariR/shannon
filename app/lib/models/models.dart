@@ -134,11 +134,17 @@ class TerminalAgentInfo {
     required this.id,
     this.agentSource,
     this.agentState,
+    this.agentIcon,
     this.isReady = true,
     this.cwd,
   });
   final String id;
   final String? agentSource; // claude, codex, ...
+
+  /// The name of cmux's logo for this agent (`Claude`, `OpenCode`), which the
+  /// bridge serves; null from an older bridge or for an agent cmux has none
+  /// for.
+  final String? agentIcon;
   final String? agentState; // running, idle, needsInput, ...
   final bool isReady;
   final String? cwd;
@@ -161,6 +167,7 @@ class TerminalAgentInfo {
         id: j['id'] as String? ?? '',
         agentSource: _str(j['agent_source']),
         agentState: _str(j['agent_state']),
+        agentIcon: _str(j['agent_icon']),
         isReady: j['is_ready'] != false,
         cwd: _str(j['current_directory']),
       );
