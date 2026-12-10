@@ -247,14 +247,12 @@ class _ChatViewState extends State<ChatView> {
         final h = constraints.maxHeight;
         final old = _height;
         _height = h;
-        if (old != null && old != h && !_following) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (_scroll.hasClients) {
-              final p = _scroll.position;
-              p.correctPixels(p.pixels + (old - h));
-              p.notifyListeners();
-            }
-          });
+        // In this same layout, before the list lays out: a frame later, it
+        // would show one frame shifted, a flick.
+        if (old != null && old != h && !_following && _scroll.hasClients) {
+          final p = _scroll.position;
+          p.correctPixels(p.pixels + (old - h));
+          _schedulePrompt();
         }
         return Stack(
           children: [

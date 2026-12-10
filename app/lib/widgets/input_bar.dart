@@ -697,6 +697,16 @@ class _InputBarState extends State<InputBar> with WidgetsBindingObserver {
         onTapOutside: (_) {
           if (_ctl.text.isEmpty) _focus.unfocus();
         },
+        // The Paste menu joins the bar's group: a tap on it isn't outside.
+        contextMenuBuilder: (context, state) =>
+            SystemContextMenu.isSupported(context)
+            ? SystemContextMenu.editableText(editableTextState: state)
+            : TapRegion(
+                groupId: _tapGroup,
+                child: AdaptiveTextSelectionToolbar.editableText(
+                  editableTextState: state,
+                ),
+              ),
         onChanged: _onChanged,
         inputFormatters: [
           TokenGuard(() => _ctl.attachments.map((a) => a.token)),
