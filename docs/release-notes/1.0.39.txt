@@ -1,0 +1,4 @@
+<en-US>
+• Scrolled up in a Claude chat, the conversation no longer flickers when the live area at the bottom changes.
+• Holding the empty message box and tapping Paste pastes, instead of closing the box.
+</en-US>
