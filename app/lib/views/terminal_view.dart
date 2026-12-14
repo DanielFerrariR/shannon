@@ -10,6 +10,7 @@ import '../services/platform.dart';
 import '../theme.dart';
 import '../widgets/input_bar.dart';
 import 'chat_view.dart';
+import 'link_error.dart';
 import 'rewrap.dart';
 import 'terminal_rows.dart';
 
@@ -74,6 +75,9 @@ class _TerminalTabState extends State<TerminalTab>
   }
 
   String? _error;
+
+  /// When refreshes started failing, if the last one failed.
+  DateTime? _failingSince;
   Timer? _timer;
   bool _inflight = false;
   double _fontSize = 12;
@@ -208,6 +212,7 @@ class _TerminalTabState extends State<TerminalTab>
         result = await _app.client.replay(widget.surface.id);
       }
       _transitionErrors = 0;
+      _failingSince = null;
       if (!mounted || !widget.active || _disposed) {
         // Left the tab while the request was out: give the size back.
         _releaseViewport();
@@ -245,14 +250,29 @@ class _TerminalTabState extends State<TerminalTab>
           _clientId = null;
           _transitionErrors = 0;
         }
-      } else if (mounted) {
-        setState(() => _error = e.message);
+      } else {
+        _failed(e.message, e.status);
       }
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      _failed(e.toString(), null);
     } finally {
       _inflight = false;
     }
+  }
+
+  /// A refresh failed: show [message], or keep the last screen through a
+  /// short hiccup of the connection.
+  void _failed(String message, int? status) {
+    final now = DateTime.now();
+    final since = _failingSince ??= now;
+    if (!mounted) return;
+    final show = showRefreshError(
+      status: status,
+      hasScreen: _grid != null,
+      failingSince: since,
+      now: now,
+    );
+    if (show && _error != message) setState(() => _error = message);
   }
 
   void _viewAgent(SubAgent? a) {
