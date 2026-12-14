@@ -237,8 +237,17 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       if (_disposed) return;
       // One failed poll is often a hiccup (switching tabs, a busy Mac): keep
       // showing the last state and retry at once; offline only if that fails
-      // too, so the input bar doesn't blink "Not connected".
-      if (++_failures == 1 && state != null) {
+      // too, so the input bar doesn't blink "Not connected". On a slow link
+      // a poll can time out while other requests still get answers: that's
+      // slow, not offline, and sending must keep working. An error from the
+      // bridge itself (cmux not running...) is still shown.
+      final answered = client.lastAnswer;
+      final slow =
+          e is BridgeException &&
+          e.status == null &&
+          answered != null &&
+          DateTime.now().difference(answered) < const Duration(seconds: 20);
+      if ((++_failures == 1 || slow) && state != null) {
         _retry?.cancel();
         _retry = Timer(const Duration(milliseconds: 400), refresh);
         return;

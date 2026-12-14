@@ -262,10 +262,25 @@ class _TerminalTabState extends State<TerminalTab>
       _transcriptVersion = null;
       _messages = const [];
     });
-    _refreshTranscript();
+    // At once, even with a fetch out: that one is for the other conversation.
+    _fetchTranscript();
   }
 
+  /// One conversation fetch at a time: on a slow link they would pile up,
+  /// each downloading the whole conversation again.
+  bool _transcriptInflight = false;
+
   Future<void> _refreshTranscript() async {
+    if (_transcriptInflight) return;
+    _transcriptInflight = true;
+    try {
+      await _fetchTranscript();
+    } finally {
+      _transcriptInflight = false;
+    }
+  }
+
+  Future<void> _fetchTranscript() async {
     final viewing = _viewing;
     try {
       final Map<String, dynamic> r;

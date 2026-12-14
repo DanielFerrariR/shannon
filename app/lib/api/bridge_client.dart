@@ -22,7 +22,8 @@ class BridgeException implements Exception {
 
 /// HTTP client for cmux-bridge.
 class BridgeClient {
-  BridgeClient(this.conn) : _http = http.Client();
+  BridgeClient(this.conn, {http.Client? client})
+    : _http = client ?? http.Client();
 
   final BridgeConnection conn;
   final http.Client _http;
@@ -55,42 +56,93 @@ class BridgeClient {
     return body['result'] ?? body;
   }
 
-  Future<dynamic> _get(
-    String path, {
-    Map<String, String>? query,
-    Duration timeout = const Duration(seconds: 12),
+  /// When the bridge last answered anything: requests get through, even if
+  /// some time out on a slow link.
+  DateTime? lastAnswer;
+
+  /// The last answer to each request sent with a cache key, and its tag, so
+  /// the bridge can say "unchanged" (304) instead of sending it again. Kept
+  /// small: one per terminal and the state.
+  final _answers = <String, ({String tag, dynamic result})>{};
+
+  /// Sends a request that is really dropped after [timeout]: a request that
+  /// only stops being awaited keeps downloading, and on a slow link fills it
+  /// for the requests after it.
+  Future<http.Response> _send(
+    String method,
+    Uri uri, {
+    String? body,
+    String? cacheKey,
+    required Duration timeout,
   }) async {
+    final abort = Completer<void>();
+    final timer = Timer(timeout, abort.complete);
     try {
-      final r = await _http
-          .get(conn.uri(path, query), headers: _headers)
-          .timeout(timeout);
-      return _decode(r);
-    } on TimeoutException {
+      final req = http.AbortableRequest(method, uri, abortTrigger: abort.future)
+        ..headers.addAll(_headers);
+      final known = cacheKey == null ? null : _answers[cacheKey];
+      if (known != null) req.headers['if-none-match'] = known.tag;
+      if (body != null) req.body = body;
+      final r = await http.Response.fromStream(await _http.send(req));
+      lastAnswer = DateTime.now();
+      return r;
+    } on http.RequestAbortedException {
       throw BridgeException(
         'Timed out reaching ${conn.label}. Is Tailscale connected?',
       );
     } on http.ClientException catch (e) {
       throw BridgeException('Cannot reach ${conn.label}: ${e.message}');
+    } finally {
+      timer.cancel();
     }
+  }
+
+  /// The answer's result; with [cacheKey], the last one again on a 304.
+  dynamic _result(http.Response r, String? cacheKey) {
+    if (cacheKey != null) {
+      final known = _answers[cacheKey];
+      if (r.statusCode == 304 && known != null) return known.result;
+      final result = _decode(r);
+      final tag = r.headers['etag'];
+      if (tag != null) {
+        _answers.remove(cacheKey);
+        if (_answers.length >= 16) _answers.remove(_answers.keys.first);
+        _answers[cacheKey] = (tag: tag, result: result);
+      }
+      return result;
+    }
+    return _decode(r);
+  }
+
+  Future<dynamic> _get(
+    String path, {
+    Map<String, String>? query,
+    String? cacheKey,
+    Duration timeout = const Duration(seconds: 12),
+  }) async {
+    final r = await _send(
+      'GET',
+      conn.uri(path, query),
+      cacheKey: cacheKey,
+      timeout: timeout,
+    );
+    return _result(r, cacheKey);
   }
 
   Future<dynamic> _post(
     String path,
     Object? body, {
+    String? cacheKey,
     Duration timeout = const Duration(seconds: 15),
   }) async {
-    try {
-      final r = await _http
-          .post(conn.uri(path), headers: _headers, body: jsonEncode(body ?? {}))
-          .timeout(timeout);
-      return _decode(r);
-    } on TimeoutException {
-      throw BridgeException(
-        'Timed out reaching ${conn.label}. Is Tailscale connected?',
-      );
-    } on http.ClientException catch (e) {
-      throw BridgeException('Cannot reach ${conn.label}: ${e.message}');
-    }
+    final r = await _send(
+      'POST',
+      conn.uri(path),
+      body: jsonEncode(body ?? {}),
+      cacheKey: cacheKey,
+      timeout: timeout,
+    );
+    return _result(r, cacheKey);
   }
 
   // -------------------------------------------------------------------------
@@ -118,7 +170,7 @@ class BridgeClient {
       _post('/rpc', {'method': method, 'params': params ?? {}});
 
   Future<CmuxState> state() async {
-    final r = await _get('/state');
+    final r = await _get('/state', cacheKey: 'state');
     return CmuxState.fromJson((r as Map).cast<String, dynamic>());
   }
 
@@ -155,7 +207,11 @@ class BridgeClient {
         'device_id': clientId,
       });
     }
-    final r = await rpc('terminal.replay', params);
+    // Unchanged screens come back as a 304, not the whole screen again.
+    final r = await _post('/rpc', {
+      'method': 'terminal.replay',
+      'params': params,
+    }, cacheKey: 'replay $surfaceId');
     return (r as Map).cast<String, dynamic>();
   }
 

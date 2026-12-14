@@ -28,6 +28,7 @@ import { SocketConnection, SocketPool } from './cmux-socket.mjs';
 import * as socket from './cmux-socket.mjs';
 import * as transcript from './transcript.mjs';
 import { ALLOWED_METHODS } from './allowlist.mjs';
+import { encodeJson } from './wire.mjs';
 import { httpError, num } from './http-errors.mjs';
 import { macBrowser } from './mac-browser.mjs';
 import {
@@ -316,12 +317,9 @@ function homeShort(p) {
 // ---------------------------------------------------------------------------
 
 function sendJson(res, status, obj) {
-  const body = JSON.stringify(obj);
-  res.writeHead(status, {
-    'content-type': 'application/json; charset=utf-8',
-    'cache-control': 'no-store',
-  });
-  res.end(body);
+  const out = encodeJson(res.req, status, obj);
+  res.writeHead(out.status, out.headers);
+  res.end(out.body);
 }
 
 function readBody(req, limit = 1024 * 1024) {
@@ -745,6 +743,12 @@ const server = http.createServer(async (req, res) => {
     }
   }
 });
+
+// Keep idle connections longer than the phone does (Dart drops them after
+// 15s). With Node's 5s, a phone on a slow link could reuse a connection the
+// bridge was just closing, and the request failed with "Connection closed
+// before full header was received".
+server.keepAliveTimeout = 20000;
 
 // ---------------------------------------------------------------------------
 // Start

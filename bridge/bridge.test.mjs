@@ -126,10 +126,11 @@ after(() => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-function call(p, { method = 'GET', body, token = TOKEN } = {}) {
+function call(p, { method = 'GET', body, token = TOKEN, headers = {} } = {}) {
   return fetch(base + p, {
     method,
     headers: {
+      ...headers,
       ...(token ? { authorization: `Bearer ${token}` } : {}),
       ...(body ? { 'content-type': 'application/json' } : {}),
     },
@@ -194,6 +195,18 @@ test('serves the home screen state from cmux', async () => {
   // A theme name that is a path is refused, so no themes rather than a file
   // outside the theme folders.
   assert.equal(result.mac_themes, null);
+});
+
+test('answers 304 when the state is the one the phone already has', async () => {
+  const first = await call('/state');
+  const tag = first.headers.get('etag');
+  assert.ok(tag);
+  const again = await call('/state', { headers: { 'if-none-match': tag } });
+  assert.equal(again.status, 304);
+  assert.equal(await again.text(), '');
+  const stale = await call('/state', { headers: { 'if-none-match': '"old"' } });
+  assert.equal(stale.status, 200);
+  assert.equal((await stale.json()).result.workspaces.workspaces[0].id, 'WS-1');
 });
 
 test("serves cmux's light and dark themes", async () => {
