@@ -82,7 +82,21 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void moveTabOnPhone(WorkspaceInfo ws, int from, int to) {
-    _tabOrder[ws.id] = moveTab([for (final s in tabsOf(ws)) s.id], from, to);
+    _saveTabOrder(ws, moveTab([for (final s in tabsOf(ws)) s.id], from, to));
+  }
+
+  /// Puts tab [id] last in [ws]'s strip: where a tab opened from the app
+  /// bar's buttons goes, whichever pane cmux put it in.
+  void placeTabLast(WorkspaceInfo ws, String id) {
+    _saveTabOrder(ws, [
+      for (final s in tabsOf(ws))
+        if (s.id != id) s.id,
+      id,
+    ]);
+  }
+
+  void _saveTabOrder(WorkspaceInfo ws, List<String> order) {
+    _tabOrder[ws.id] = order;
     notifyListeners();
     final live = state?.workspaces.map((w) => w.id).toSet() ?? {};
     _tabOrder.removeWhere((id, _) => !live.contains(id));

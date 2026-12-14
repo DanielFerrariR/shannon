@@ -74,12 +74,9 @@ class NewTabButtons extends StatelessWidget {
   }
 
   Future<void> _newTerminal(BuildContext context, WorkspaceInfo ws) async {
-    final app = AppStateScope.of(context);
+    final app = AppStateScope.read(context);
     try {
-      await app.client.newTerminal(ws.id);
-      await app.refresh();
-      final last = app.selectedWorkspace?.surfaces.lastOrNull;
-      if (last != null) app.selectSurface(last.id);
+      await showNewTab(app, await app.client.newTerminal(ws.id), last: true);
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)
@@ -411,11 +408,14 @@ class _OverflowChip extends StatelessWidget {
   }
 }
 
-/// Shows the new tab [id] once the state lists it.
-Future<void> showNewTab(AppState app, String? id) async {
+/// Shows the new tab [id] once the state lists it; [last] also puts it at
+/// the end of the phone's strip.
+Future<void> showNewTab(AppState app, String? id, {bool last = false}) async {
   for (var i = 0; i < 10 && id != null; i++) {
     await app.refresh(force: true);
-    if (app.selectedWorkspace?.surfaces.any((x) => x.id == id) ?? false) {
+    final ws = app.selectedWorkspace;
+    if (ws != null && ws.surfaces.any((x) => x.id == id)) {
+      if (last) app.placeTabLast(ws, id);
       app.selectSurface(id);
       return;
     }
@@ -428,7 +428,7 @@ Future<void> showNewTab(AppState app, String? id) async {
 Future<void> newBrowserTab(BuildContext context, WorkspaceInfo ws) async {
   final app = AppStateScope.read(context);
   try {
-    await showNewTab(app, await app.client.newBrowser(ws.id));
+    await showNewTab(app, await app.client.newBrowser(ws.id), last: true);
   } catch (e) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));

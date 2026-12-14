@@ -21,6 +21,9 @@ is in.
   Mac is never touched. The strip and swiping between tabs follow it.
 - A tab the phone hasn't placed yet (opened on the Mac) goes right after
   the tab before it on the Mac; closed tabs drop out.
+- A tab opened from the phone's app bar (new terminal, new browser) goes
+  last in the strip, selected, whichever pane cmux put it in. The tab
+  menu's "to the right" entries stay next to their tab.
 
 ## Consequences
 

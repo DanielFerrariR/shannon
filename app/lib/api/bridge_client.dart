@@ -245,11 +245,15 @@ class BridgeClient {
   Future<dynamic> selectWorkspaceOnMac(String workspaceId) =>
       rpc('workspace.select', {'workspace_id': workspaceId});
 
-  Future<dynamic> newTerminal(String workspaceId) => rpc('surface.create', {
-    'workspace_id': workspaceId,
-    'type': 'terminal',
-    'focus': false,
-  });
+  /// Opens a new terminal tab; returns its surface id.
+  Future<String?> newTerminal(String workspaceId) async {
+    final r = await rpc('surface.create', {
+      'workspace_id': workspaceId,
+      'type': 'terminal',
+      'focus': false,
+    });
+    return r is Map ? r['surface_id'] as String? : null;
+  }
 
   /// Moves a workspace before or after another one. cmux keeps group
   /// members inside their group.
