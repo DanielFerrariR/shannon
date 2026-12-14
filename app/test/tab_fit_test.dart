@@ -61,11 +61,18 @@ void main() {
       expect(f.widths[2], 160);
     });
 
-    test('a selected tab past the run takes the last slot', () {
+    test('a selected tab past the run stays behind the chip', () {
       final f = fit(List.filled(8, 200.0), 6, 400);
-      expect(f.visible, [0, 1, 6]);
-      expect(f.widths.last, 160);
+      expect(f.visible, [0, 1, 2]);
+      expect(f.widths, List.filled(3, 356 / 3));
       expect(f.hidden, 5);
+    });
+
+    test('which tab is selected never changes the visible run', () {
+      final natural = <double>[60, 200, 200, 200, 200, 200, 200, 200];
+      for (var sel = 0; sel < natural.length; sel++) {
+        expect(fit(natural, sel, 400).visible, [0, 1, 2]);
+      }
     });
 
     test('one tab wider than the strip', () {
@@ -75,9 +82,9 @@ void main() {
       expect(f.hidden, 0);
     });
 
-    test('a strip too narrow for more than the selected tab', () {
-      final f = fit([200, 200, 200], 1, 150);
-      expect(f.visible, [1]);
+    test('a strip too narrow for more than one tab', () {
+      final f = fit([200, 200, 200], 0, 150);
+      expect(f.visible, [0]);
       expect(f.hidden, 2);
     });
   });
@@ -86,19 +93,6 @@ void main() {
     test('contiguous run moves as in the strip', () {
       expect(fullMove([0, 1, 2], 0, 2), (0, 2));
       expect(fullMove([0, 1, 2], 2, 0), (2, 0));
-    });
-
-    test('dropping before the swapped-in selected tab', () {
-      // Strip shows 0, 1, 6; drag 0 to just before 6.
-      expect(fullMove([0, 1, 6], 0, 1), (0, 5));
-    });
-
-    test('dragging the swapped-in tab to the front', () {
-      expect(fullMove([0, 1, 6], 2, 0), (6, 0));
-    });
-
-    test('dropping after the last tab', () {
-      expect(fullMove([0, 1, 6], 0, 2), (0, 6));
     });
   });
 }

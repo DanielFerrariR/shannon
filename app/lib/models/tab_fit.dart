@@ -3,8 +3,7 @@
 // as fit, gives the selected one more room, and lists the rest behind a
 // "+N" chip.
 
-/// Which tabs the strip shows ([visible], indices into the phone's order:
-/// that order, but a selected tab from further on takes the last slot), how
+/// Which tabs the strip shows ([visible], the start of the phone's order), how
 /// wide each is ([widths]), and how many wait behind the chip ([hidden]).
 class TabFit {
   const TabFit(this.visible, this.widths, this.hidden);
@@ -17,7 +16,7 @@ class TabFit {
 /// [width]. All of them at natural width when they fit. Otherwise the
 /// [selected] tab keeps up to [selectedShare] of the strip and the others
 /// shrink alike, down to [minTab]; past that the chip takes [chip] and the
-/// tabs that don't fit go behind it, the selected one always staying shown.
+/// tabs that don't fit go behind it, the selected one included.
 TabFit fitTabs(
   List<double> natural,
   int selected,
@@ -40,11 +39,18 @@ TabFit fitTabs(
   if (selW + (n - 1) * minTab <= width) {
     return TabFit(all, _share(natural, all, sel, selW, width), 0);
   }
-  final room = width - chip - selW;
+  // How many show leaves room for a selected tab at its widest, whichever
+  // tab is selected: selecting a tab never moves others behind the chip.
+  final room = width - chip - (cap < minTab ? minTab : cap);
   final others = room <= 0 ? 0 : (room / minTab).floor();
-  final visible = sel <= others
-      ? [for (var i = 0; i <= others; i++) i]
-      : [for (var i = 0; i < others; i++) i, sel];
+  final visible = [for (var i = 0; i <= others && i < n; i++) i];
+  if (sel > others) {
+    // The selected tab is behind the chip, which shows as selected.
+    final each = (width - chip) / visible.length;
+    return TabFit(visible, [
+      for (final i in visible) natural[i] < each ? natural[i] : each,
+    ], n - visible.length);
+  }
   return TabFit(
     visible,
     _share(natural, visible, sel, selW, width - chip),

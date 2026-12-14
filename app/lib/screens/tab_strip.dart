@@ -200,8 +200,8 @@ class _TabStripState extends State<TabStrip> {
     );
   }
 
-  /// As many tabs as fit, the selected one always among them, and a "+N"
-  /// chip for the rest (ADR-0016). Like the sidebar: hold a tab and move to
+  /// As many tabs as fit, and a "+N" chip for the rest, drawn as selected
+  /// when the selected tab is behind it (ADR-0016). Like the sidebar: hold a tab and move to
   /// drag it (the phone's order only, ADR-0015), lifting once it moves, or
   /// let go without moving for its menu (the Mac's right-click menu).
   Widget _tabs(BuildContext context, double width) {
@@ -280,6 +280,7 @@ class _TabStripState extends State<TabStrip> {
               (s) => ws.agentFor(s.id)?.needsInput ?? false,
             ),
             unread: hidden.any(unread),
+            selected: sel >= 0 && !fit.visible.contains(sel),
           ),
       ],
     );
@@ -354,18 +355,21 @@ class _TabStripState extends State<TabStrip> {
 }
 
 /// "+N" at the end of the strip: the tabs that don't fit. Its dot says one
-/// of them waits for input (cmux's accent) or is unread (system blue).
+/// of them waits for input (cmux's accent) or is unread (system blue). When
+/// the selected tab is among them, the chip is drawn as the selected tab.
 class _OverflowChip extends StatelessWidget {
   const _OverflowChip({
     required this.workspace,
     required this.count,
     required this.needsInput,
     required this.unread,
+    required this.selected,
   });
   final WorkspaceInfo workspace;
   final int count;
   final bool needsInput;
   final bool unread;
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
@@ -376,9 +380,18 @@ class _OverflowChip extends StatelessWidget {
         onTap: () => showTabOverflow(context, workspace),
         child: Tooltip(
           message: 'All tabs',
-          child: SizedBox(
+          child: Ink(
             width: 44,
             height: 40,
+            decoration: BoxDecoration(
+              color: selected ? t.bg : Colors.transparent,
+              border: Border(
+                top: BorderSide(
+                  color: selected ? t.macAccent : Colors.transparent,
+                  width: 2,
+                ),
+              ),
+            ),
             child: Stack(
               alignment: Alignment.center,
               children: [
@@ -387,7 +400,7 @@ class _OverflowChip extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: t.muted,
+                    color: selected ? t.fg : t.muted,
                   ),
                 ),
                 if (needsInput || unread)

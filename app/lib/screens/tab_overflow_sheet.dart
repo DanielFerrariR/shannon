@@ -9,7 +9,7 @@ import 'tab_actions.dart';
 import 'tab_strip.dart';
 
 /// Every tab of [ws], behind the strip's "+N" chip (ADR-0016): whole titles,
-/// what needs you, and the phone's order. As in the strip: tap to show a
+/// what needs you, and the phone's order, opened at the selected tab. As in the strip: tap to show a
 /// tab; hold it and move to reorder, or let go without moving for its menu.
 Future<void> showTabOverflow(BuildContext context, WorkspaceInfo ws) {
   return showModalBottomSheet<void>(
@@ -35,6 +35,20 @@ class _TabList extends StatefulWidget {
 
 class _TabListState extends State<_TabList> {
   final _hold = HoldToDrag();
+
+  /// The selected tab's row, scrolled into view when the sheet opens.
+  final _selectedRow = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final row = _selectedRow.currentContext;
+      if (row != null && row.mounted) {
+        Scrollable.ensureVisible(row, alignment: 0.5);
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -83,7 +97,12 @@ class _TabListState extends State<_TabList> {
               itemBuilder: (context, i) => ReorderableDelayedDragStartListener(
                 key: ValueKey(tabs[i].id),
                 index: i,
-                child: _row(context, app, t, ws, tabs[i]),
+                child: KeyedSubtree(
+                  key: tabs[i].id == app.selectedSurfaceId
+                      ? _selectedRow
+                      : null,
+                  child: _row(context, app, t, ws, tabs[i]),
+                ),
               ),
             ),
           ),
@@ -109,8 +128,10 @@ class _TabListState extends State<_TabList> {
           if (!selected) app.selectSurface(s.id);
         },
         child: Container(
-          // The selected tab: the strip's accent, down its leading edge.
+          // The selected tab: the strip's accent, down its leading edge,
+          // on a lighter row.
           decoration: BoxDecoration(
+            color: selected ? t.surfaceHigh : null,
             border: Border(
               left: BorderSide(
                 color: selected ? t.macAccent : Colors.transparent,
