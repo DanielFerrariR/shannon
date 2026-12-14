@@ -76,24 +76,29 @@ class BridgeClient {
     required Duration timeout,
   }) async {
     final abort = Completer<void>();
-    final timer = Timer(timeout, abort.complete);
     try {
       final req = http.AbortableRequest(method, uri, abortTrigger: abort.future)
         ..headers.addAll(_headers);
       final known = cacheKey == null ? null : _answers[cacheKey];
       if (known != null) req.headers['if-none-match'] = known.tag;
       if (body != null) req.body = body;
-      final r = await http.Response.fromStream(await _http.send(req));
+      // The abort only reaches a request once its connection is open; a
+      // connection that never opens (the phone's network changing) is let go
+      // by the timeout, or the polls behind it would wait for minutes.
+      final r = await _http
+          .send(req)
+          .then(http.Response.fromStream)
+          .timeout(timeout);
       lastAnswer = DateTime.now();
       return r;
-    } on http.RequestAbortedException {
+    } on TimeoutException {
       throw BridgeException(
         'Timed out reaching ${conn.label}. Is Tailscale connected?',
       );
     } on http.ClientException catch (e) {
       throw BridgeException('Cannot reach ${conn.label}: ${e.message}');
     } finally {
-      timer.cancel();
+      if (!abort.isCompleted) abort.complete();
     }
   }
 

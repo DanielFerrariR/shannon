@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -77,4 +78,20 @@ void main() {
       expect(client.lastAnswer, isNull);
     },
   );
+
+  testWidgets('a connection that never opens times out instead of hanging', (
+    tester,
+  ) async {
+    final client = BridgeClient(
+      _conn,
+      client: MockClient((req) => Completer<http.Response>().future),
+    );
+    Object? error;
+    unawaited(client.state().then((_) {}, onError: (Object e) => error = e));
+    await tester.pump(const Duration(seconds: 11));
+    expect(error, isNull);
+    await tester.pump(const Duration(seconds: 2));
+    expect(error, isA<BridgeException>());
+    expect((error! as BridgeException).message, contains('Timed out'));
+  });
 }
