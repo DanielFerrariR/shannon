@@ -1,0 +1,5 @@
+<en-US>
+• On a slow or flaky connection, Shannon stays usable: the Mac sends only what changed, compressed, and your messages no longer wait behind updates.
+• A short connection hiccup no longer flashes a red error over the terminal.
+• New tabs open at the end of the tab strip, selected. Selecting a tab no longer reshuffles the strip; a selected tab hidden behind the +N chip lights it up.
+</en-US>
