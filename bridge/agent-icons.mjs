@@ -10,6 +10,7 @@ import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { CLAUDE_SESSIONS_FILE } from './transcript.mjs';
 
 const PREFIX = 'AgentIcons/';
 const MIN_PX = 16;
@@ -95,13 +96,53 @@ export function iconFor(agentSource, available) {
   );
 }
 
-/** Adds `agent_icon` to each terminal of a `mobile.workspace.list` reply. */
+const alive = (pid) => {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return e.code === 'EPERM';
+  }
+};
+
+/**
+ * The terminals (upper-case surface ids) where Claude is still open, from
+ * cmux's Claude hook file: the surface's active session, its process alive.
+ * cmux clears `agent_source` once Claude goes idle, though Claude still runs.
+ */
+export function liveClaudeSurfaces(data, isAlive = alive) {
+  const out = new Set();
+  for (const [surface, active] of Object.entries(data?.activeSessionsBySurface ?? {})) {
+    const sessionId = typeof active === 'string' ? active : active?.sessionId;
+    const rec = sessionId ? data.sessions?.[sessionId] : null;
+    if (rec && isAlive(rec.pid)) out.add(surface.toUpperCase());
+  }
+  return out;
+}
+
+function readLiveClaudeSurfaces() {
+  try {
+    return liveClaudeSurfaces(JSON.parse(fs.readFileSync(CLAUDE_SESSIONS_FILE, 'utf8')));
+  } catch {
+    return new Set();
+  }
+}
+
+/**
+ * Adds `agent_icon` to each terminal of a `mobile.workspace.list` reply, and
+ * `agent_source` to one where cmux dropped it but Claude still runs.
+ */
 export async function addAgentIcons(list) {
+  const claude = readLiveClaudeSurfaces();
   const available = await agentIconNames();
-  if (!available.length) return list;
   for (const ws of list?.workspaces ?? []) {
     for (const t of ws?.terminals ?? []) {
-      const icon = t?.agent_source ? iconFor(String(t.agent_source), available) : null;
+      if (!t) continue;
+      if (!t.agent_source && claude.has(String(t.id ?? '').toUpperCase())) {
+        t.agent_source = 'claude_code';
+      }
+      const icon = t.agent_source ? iconFor(String(t.agent_source), available) : null;
       if (icon) t.agent_icon = icon;
     }
   }

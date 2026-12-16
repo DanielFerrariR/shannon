@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agentIcon, iconFor, parseCatalog } from './agent-icons.mjs';
+import { agentIcon, iconFor, liveClaudeSurfaces, parseCatalog } from './agent-icons.mjs';
 
 const NAMES = ['Claude', 'Codex', 'CodeBuddy', 'HermesAgent', 'OpenCode', 'Pi'];
 
@@ -33,6 +33,26 @@ test('no icon for an agent cmux has none for', () => {
   assert.equal(iconFor('aider', NAMES), null);
   assert.equal(iconFor('', NAMES), null);
   assert.equal(iconFor('claude', []), null);
+});
+
+test('Claude stays on a terminal while its process lives, idle or not', () => {
+  const data = {
+    activeSessionsBySurface: {
+      'aaaa-1': { sessionId: 's1' },
+      'BBBB-2': 's2',
+      'CCCC-3': { sessionId: 's3' },
+      'DDDD-4': { sessionId: 'missing' },
+    },
+    sessions: {
+      s1: { pid: 10, agentLifecycle: 'idle' },
+      s2: { pid: 20, agentLifecycle: 'running' },
+      s3: { pid: 30, agentLifecycle: 'idle' },
+    },
+  };
+  const live = liveClaudeSurfaces(data, (pid) => pid !== 30);
+  assert.deepEqual([...live].sort(), ['AAAA-1', 'BBBB-2']);
+  assert.equal(liveClaudeSurfaces(null).size, 0);
+  assert.equal(liveClaudeSurfaces({}).size, 0);
 });
 
 const cmux = '/Applications/cmux.app/Contents/Resources/Assets.car';
