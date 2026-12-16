@@ -1,0 +1,4 @@
+<en-US>
+• Claude tabs keep the Claude icon while Claude waits for you, not only while it works (update the Mac bridge).
+• Messages that pop up from the composer now sit just above it, also with the keyboard open, instead of in the middle of the screen.
+</en-US>
