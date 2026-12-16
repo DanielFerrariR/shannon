@@ -24,12 +24,20 @@ double snackBottomAbove({
 EdgeInsets snackMarginAbove(BuildContext context) {
   final box = context.findRenderObject();
   if (box is! RenderBox || !box.hasSize || !box.attached) return kSnackMargin;
-  final mq = MediaQuery.of(context);
+  // Measure against the scaffold itself: inside its body the keyboard's
+  // inset is already taken out, which would lift the snackbar twice.
+  final outer = Scaffold.maybeOf(context)?.context ?? context;
+  final mq = MediaQuery.of(outer);
   return kSnackMargin.copyWith(
     bottom: snackBottomAbove(
       barTop: box.localToGlobal(Offset.zero).dy,
-      // The scaffold already lifts it above the keyboard and the gesture bar.
-      bodyBottom: mq.size.height - mq.viewInsets.bottom - mq.padding.bottom,
+      // Where the scaffold floats a snackbar from: above the keyboard, or
+      // else above the gesture bar.
+      bodyBottom:
+          mq.size.height -
+          (mq.viewInsets.bottom > 0
+              ? mq.viewInsets.bottom
+              : mq.viewPadding.bottom),
     ),
   );
 }
